@@ -6,6 +6,9 @@
 import Foundation
 import Cocoa
 
+let appDisplayName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String
+    ?? ProcessInfo.processInfo.processName
+
 @propertyWrapper
 struct Atomic<Value> {
     private var value: Value
@@ -813,7 +816,7 @@ func triggerFinderSound() {
         
         // 创建应用专用目录
         // Create application-specific directory
-        let appDirectory = appSupportDirectory.appendingPathComponent("FlowVision", isDirectory: true)
+        let appDirectory = appSupportDirectory.appendingPathComponent(appDisplayName, isDirectory: true)
         if !fileManager.fileExists(atPath: appDirectory.path) {
             try fileManager.createDirectory(at: appDirectory, withIntermediateDirectories: true, attributes: nil)
         }

@@ -266,16 +266,16 @@ class Logger {
                 create: true
             )
 
-            let appDirectory = appSupportDirectory.appendingPathComponent("FlowVision", isDirectory: true)
+            let appDirectory = appSupportDirectory.appendingPathComponent(appDisplayName, isDirectory: true)
             if !fileManager.fileExists(atPath: appDirectory.path) {
                 try fileManager.createDirectory(at: appDirectory, withIntermediateDirectories: true, attributes: nil)
             }
 
-            let logFileName = "FlowVision.log"
+            let logFileName = "\(appDisplayName).log"
             logFileURL = appDirectory.appendingPathComponent(logFileName)
             
         } catch {
-            let logFileName = ".FlowVision.log"
+            let logFileName = ".\(appDisplayName).log"
             let userDirectory = fileManager.homeDirectoryForCurrentUser
             logFileURL = userDirectory.appendingPathComponent(logFileName)
         }

@@ -326,109 +326,109 @@
       }
     },
     "1Xt-HY-uBw.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"FlowVision\"; ObjectID = \"1Xt-HY-uBw\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"R3Ds FlowVision\"; ObjectID = \"1Xt-HY-uBw\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فلوفيجن"
+            "value" : "R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "플로우비전"
+            "value" : "R3Ds FlowVision"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ФлоуВижен"
+            "value" : "R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         }
       }
@@ -1298,217 +1298,217 @@
       }
     },
     "4sb-4s-VLi.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Quit FlowVision\"; ObjectID = \"4sb-4s-VLi\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"Quit R3Ds FlowVision\"; ObjectID = \"4sb-4s-VLi\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إنهاء FlowVision"
+            "value" : "إنهاء R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision beenden"
+            "value" : "R3Ds FlowVision beenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Quit FlowVision"
+            "value" : "Quit R3Ds FlowVision"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Salir de FlowVision"
+            "value" : "Salir de R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Quitter FlowVision"
+            "value" : "Quitter R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esci da FlowVision"
+            "value" : "Esci da R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVisionを終了"
+            "value" : "R3Ds FlowVisionを終了"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision 종료"
+            "value" : "R3Ds FlowVision 종료"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Afsluiten FlowVision"
+            "value" : "Afsluiten R3Ds FlowVision"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Zakończ FlowVision"
+            "value" : "Zakończ R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sair do FlowVision"
+            "value" : "Sair do R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sair do FlowVision"
+            "value" : "Sair do R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Выйти из FlowVision"
+            "value" : "Выйти из R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Avsluta FlowVision"
+            "value" : "Avsluta R3Ds FlowVision"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision'u Kapat"
+            "value" : "R3Ds FlowVision'u Kapat"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出 FlowVision"
+            "value" : "退出 R3Ds FlowVision"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "退出FlowVision"
+            "value" : "退出R3Ds FlowVision"
           }
         }
       }
     },
     "5kV-Vb-QxS.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"About FlowVision\"; ObjectID = \"5kV-Vb-QxS\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"About R3Ds FlowVision\"; ObjectID = \"5kV-Vb-QxS\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "حول FlowVision"
+            "value" : "حول R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Über FlowVision"
+            "value" : "Über R3Ds FlowVision"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "About FlowVision"
+            "value" : "About R3Ds FlowVision"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Acerca de FlowVision"
+            "value" : "Acerca de R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "À propos de FlowVision"
+            "value" : "À propos de R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Informazioni su FlowVision"
+            "value" : "Informazioni su R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision について"
+            "value" : "R3Ds FlowVision について"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision 정보"
+            "value" : "R3Ds FlowVision 정보"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Over FlowVision"
+            "value" : "Over R3Ds FlowVision"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O FlowVision"
+            "value" : "O R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobre o FlowVision"
+            "value" : "Sobre o R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sobre o FlowVision"
+            "value" : "Sobre o R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "О FlowVision"
+            "value" : "О R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Om FlowVision"
+            "value" : "Om R3Ds FlowVision"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision Hakkında"
+            "value" : "R3Ds FlowVision Hakkında"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "关于 FlowVision"
+            "value" : "关于 R3Ds FlowVision"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "關於FlowVision"
+            "value" : "關於R3Ds FlowVision"
           }
         }
       }
@@ -6482,109 +6482,109 @@
       }
     },
     "FKE-Sm-Kum.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"FlowVision Help\"; ObjectID = \"FKE-Sm-Kum\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"R3Ds FlowVision Help\"; ObjectID = \"FKE-Sm-Kum\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "مساعدة FlowVision"
+            "value" : "مساعدة R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision-Hilfe"
+            "value" : "R3Ds FlowVision-Hilfe"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "FlowVision Help"
+            "value" : "R3Ds FlowVision Help"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ayuda de FlowVision"
+            "value" : "Ayuda de R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aide FlowVision"
+            "value" : "Aide R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Aiuto di FlowVision"
+            "value" : "Aiuto di R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision ヘルプ"
+            "value" : "R3Ds FlowVision ヘルプ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision 도움말"
+            "value" : "R3Ds FlowVision 도움말"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision Help"
+            "value" : "R3Ds FlowVision Help"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pomoc FlowVision"
+            "value" : "Pomoc R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajuda do FlowVision"
+            "value" : "Ajuda do R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ajuda do FlowVision"
+            "value" : "Ajuda do R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Справка FlowVision"
+            "value" : "Справка R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision Hjälp"
+            "value" : "R3Ds FlowVision Hjälp"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision Yardım"
+            "value" : "R3Ds FlowVision Yardım"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision 帮助"
+            "value" : "R3Ds FlowVision 帮助"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision 說明"
+            "value" : "R3Ds FlowVision 說明"
           }
         }
       }
@@ -12206,109 +12206,109 @@
       }
     },
     "Olw-nP-bQN.title" : {
-      "comment" : "Class = \"NSMenuItem\"; title = \"Hide FlowVision\"; ObjectID = \"Olw-nP-bQN\";",
+      "comment" : "Class = \"NSMenuItem\"; title = \"Hide R3Ds FlowVision\"; ObjectID = \"Olw-nP-bQN\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "إخفاء فلوفيجن"
+            "value" : "إخفاء R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision ausblenden"
+            "value" : "R3Ds FlowVision ausblenden"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "Hide FlowVision"
+            "value" : "Hide R3Ds FlowVision"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar FlowVision"
+            "value" : "Ocultar R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masquer FlowVision"
+            "value" : "Masquer R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nascondi FlowVision"
+            "value" : "Nascondi R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVisionを隠す"
+            "value" : "R3Ds FlowVisionを隠す"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "플로우비전 숨기기"
+            "value" : "R3Ds FlowVision 숨기기"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Verberg FlowVision"
+            "value" : "Verberg R3Ds FlowVision"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ukryj FlowVision"
+            "value" : "Ukryj R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar FlowVision"
+            "value" : "Ocultar R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ocultar FlowVision"
+            "value" : "Ocultar R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Скрыть FlowVision"
+            "value" : "Скрыть R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Dölj FlowVision"
+            "value" : "Dölj R3Ds FlowVision"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision'u Gizle"
+            "value" : "R3Ds FlowVision'u Gizle"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隐藏 FlowVision"
+            "value" : "隐藏 R3Ds FlowVision"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "隱藏FlowVision"
+            "value" : "隱藏R3Ds FlowVision"
           }
         }
       }
@@ -15770,109 +15770,109 @@
       }
     },
     "uQy-DD-JDr.title" : {
-      "comment" : "Class = \"NSMenu\"; title = \"FlowVision\"; ObjectID = \"uQy-DD-JDr\";",
+      "comment" : "Class = \"NSMenu\"; title = \"R3Ds FlowVision\"; ObjectID = \"uQy-DD-JDr\";",
       "extractionState" : "extracted_with_value",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "فلوفيجن"
+            "value" : "R3Ds FlowVision"
           }
         },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "new",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "플로우비전"
+            "value" : "R3Ds FlowVision"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "pt-PT" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "sv" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "tr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "FlowVision"
+            "value" : "R3Ds FlowVision"
           }
         }
       }
