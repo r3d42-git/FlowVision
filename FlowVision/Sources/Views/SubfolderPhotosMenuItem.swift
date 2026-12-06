@@ -2,7 +2,7 @@ import AppKit
 
 final class SubfolderPhotosMenuItem: NSMenuItem, NSMenuItemValidation {
     private typealias Count = (count: Int, complete: Bool)
-    private static let warningThreshold = 500
+    private static let warningThreshold = 5_000
     private static var pendingEnables: [String: BlockOperation] = [:]
     private static let countQueue: OperationQueue = {
         let queue = OperationQueue()
