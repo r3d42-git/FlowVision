@@ -2702,7 +2702,7 @@ class ExifTextView: NSView {
         
         // 构建地图URL，使用Apple Maps
         // Build map URL, using Apple Maps
-        let mapURLString = "http://maps.apple.com/?q=\(coordinates.latitude),\(coordinates.longitude)"
+        let mapURLString = "https://maps.apple.com/?q=\(coordinates.latitude),\(coordinates.longitude)"
         
         if let mapURL = URL(string: mapURLString) {
             NSWorkspace.shared.open(mapURL)
