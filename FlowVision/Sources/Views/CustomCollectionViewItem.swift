@@ -1139,6 +1139,9 @@ class CustomCollectionViewItem: NSCollectionViewItem {
                 }
 
                 let isRecursive = viewController.publicVar.includesSubfolderItems
+                if selectedCount == 1, file.isDir, !file.isAlias, let url = URL(string: file.path) {
+                    viewController.addSubfolderPhotosItem(to: menu, for: url)
+                }
                 let canShowInOriginalFolder = selectedCount == 1 && (file.isAlias || isRecursive || isVirtualFinderTagsFolder)
                 if canShowInOriginalFolder, let url = URL(string: file.path) {
                     let parentURL = url.deletingLastPathComponent()
@@ -1248,7 +1251,7 @@ class CustomCollectionViewItem: NSCollectionViewItem {
                 let actionItemRefresh = menu.addItem(withTitle: NSLocalizedString("Refresh", comment: "刷新"), action: #selector(actRefresh), keyEquivalent: "r")
                 actionItemRefresh.keyEquivalentModifierMask = [.command]
                 
-                menu.items.forEach { $0.target = self }
+                for item in menu.items where item.target == nil { item.target = self }
                 NSMenu.popUpContextMenu(menu, with: event, for: self.view)
             }
         }

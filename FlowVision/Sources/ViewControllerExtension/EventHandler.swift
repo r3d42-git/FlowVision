@@ -137,13 +137,32 @@ extension ViewController {
 
     func toggleSubfolderPhotos() {
         guard !publicVar.isInLargeView, let path = subfolderPhotosFolderPath else { return }
+        toggleSubfolderPhotos(for: path)
+    }
+
+    func addSubfolderPhotosItem(to menu: NSMenu, for folderURL: URL) {
+        guard let path = FolderContentScope.preferenceKey(for: folderURL) else { return }
+        let item = menu.addItem(withTitle: NSLocalizedString("Show Photos from Subfolders", comment: "显示子文件夹中的照片"),
+                                action: #selector(toggleContextFolderPhotos(_:)), keyEquivalent: "")
+        item.target = self
+        item.representedObject = path
+        item.state = globalVar.subfolderPhotoPaths.contains(path) ? .on : .off
+    }
+
+    @objc private func toggleContextFolderPhotos(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        toggleSubfolderPhotos(for: path)
+    }
+
+    private func toggleSubfolderPhotos(for path: String) {
         if globalVar.subfolderPhotoPaths.contains(path) {
             globalVar.subfolderPhotoPaths.remove(path)
         } else {
             globalVar.subfolderPhotoPaths.insert(path)
         }
+        guard path == subfolderPhotosFolderPath else { return }
         publicVar.isRecursiveMode = false
-        refreshFolderContentsAndSearch()
+        if !publicVar.isInLargeView { refreshFolderContentsAndSearch() }
     }
 
     // Another tab can change this folder's preference while this view is inactive.

@@ -78,8 +78,8 @@ class CustomOutlineView: NSOutlineView, NSMenuDelegate {
         if clickedRow != -1 {
             // self.selectRowIndexes(IndexSet(integer: clickedRow), byExtendingSelection: false)
             
-            let item = self.item(atRow: clickedRow) as? TreeNode
-            curRightClickedPath=item!.fullPath
+            guard let item = self.item(atRow: clickedRow) as? TreeNode else { return nil }
+            curRightClickedPath=item.fullPath
             curRightClickedIndex=clickedRow
             
             (self.delegate as? CustomOutlineViewManager)?.ifActWhenSelected=false
@@ -101,6 +101,10 @@ class CustomOutlineView: NSOutlineView, NSMenuDelegate {
             menu.autoenablesItems = false
             
             let actionItemOpenInNewTab = menu.addItem(withTitle: NSLocalizedString("Open in New Tab", comment: "在新标签页中打开"), action: #selector(actOpenInNewTab), keyEquivalent: "")
+
+            if item.name != "PlaceholderForAutoHideToolbar", let url = URL(string: item.fullPath) {
+                viewController.addSubfolderPhotosItem(to: menu, for: url)
+            }
 
             if curRightClickedPath.hasPrefix("file:///VirtualFinderTagsFolder") {
                 
@@ -218,12 +222,6 @@ class CustomOutlineView: NSOutlineView, NSMenuDelegate {
             let actionItemRefresh = menu.addItem(withTitle: NSLocalizedString("Refresh", comment: "刷新"), action: #selector(refreshAll), keyEquivalent: "r")
             actionItemRefresh.keyEquivalentModifierMask = [.command]
 
-            // 可以将点击的对象传递给菜单项动作
-            // Can pass clicked object to menu item action
-            menu.items.forEach { item in
-                item.representedObject = item
-            }
-            
             menu.delegate = self
 
             return menu
