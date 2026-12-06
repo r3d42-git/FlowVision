@@ -23434,6 +23434,112 @@
         }
       }
     },
+    "Only part of this folder could be counted. Loading the photos may take some time." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "تعذّر إكمال عدّ الصور في هذا المجلد. قد يستغرق تحميل المعاينات بعض الوقت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Fotos in diesem Ordner konnten nur teilweise gezählt werden. Das Laden der Vorschaubilder kann etwas dauern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Only part of this folder could be counted. Loading the photos may take some time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Solo se pudo contar una parte de las fotos de esta carpeta. Las vistas previas pueden tardar en cargarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seule une partie des photos de ce dossier a pu être comptée. Le chargement des aperçus peut prendre du temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "È stato possibile contare solo una parte delle foto in questa cartella. Il caricamento delle anteprime potrebbe richiedere del tempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダの写真の一部しか数えられませんでした。プレビューの読み込みに時間がかかる場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 폴더에 있는 사진 중 일부만 집계할 수 있었습니다. 미리보기를 불러오는 데 시간이 걸릴 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Slechts een deel van de foto’s in deze map kon worden geteld. Het laden van de voorvertoningen kan even duren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Udało się policzyć tylko część zdjęć w tym folderze. Wczytywanie podglądów może chwilę potrwać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só foi possível contar parte das fotos desta pasta. As prévias podem levar algum tempo para carregar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Só foi possível contar parte das fotografias desta pasta. As pré-visualizações podem demorar algum tempo a carregar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Удалось подсчитать только часть фотографий в этой папке. Загрузка миниатюр может занять некоторое время."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det gick bara att räkna en del av bilderna i den här mappen. Det kan ta en stund att läsa in förhandsvisningarna."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu klasördeki fotoğrafların yalnızca bir kısmı sayılabildi. Önizlemelerin yüklenmesi biraz zaman alabilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能统计此文件夹中的部分照片。加载预览图可能需要一些时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只能統計此檔案夾中的部分照片。載入預覽圖可能需要一些時間。"
+          }
+        }
+      }
+    },
     "Open" : {
       "comment" : "打开",
       "localizations" : {
@@ -33813,6 +33919,112 @@
         }
       }
     },
+    "Show photos from subfolders?" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "هل تريد عرض الصور من المجلدات الفرعية؟"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fotos aus Unterordnern anzeigen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show photos from subfolders?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Mostrar fotos de las subcarpetas?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les photos des sous-dossiers ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrare le foto delle sottocartelle?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サブフォルダ内の写真を表示しますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "하위 폴더의 사진을 표시할까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto’s uit submappen weergeven?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokazać zdjęcia z podfolderów?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar fotos das subpastas?"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar fotografias das subpastas?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Показать фотографии из вложенных папок?"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visa foton från undermappar?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alt klasörlerdeki fotoğraflar gösterilsin mi?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "显示子文件夹中的照片吗？"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要顯示子檔案夾中的照片嗎？"
+          }
+        }
+      }
+    },
     "Show RAW/HDR Badge" : {
       "comment" : "显示RAW/HDR标记",
       "localizations" : {
@@ -40347,6 +40559,112 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "此應用程式現在是所有指定檔案類型的預設應用程式。"
+          }
+        }
+      }
+    },
+    "This folder and its subfolders contain %@ photos. Loading their previews may take some time." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "عدد الصور في هذا المجلد ومجلداته الفرعية هو %@. قد يستغرق تحميل معايناتها بعض الوقت."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieser Ordner und seine Unterordner enthalten %@ Fotos. Das Laden der Vorschaubilder kann etwas dauern."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder and its subfolders contain %@ photos. Loading their previews may take some time."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta carpeta y sus subcarpetas contienen %@ fotos. Las vistas previas pueden tardar en cargarse."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce dossier et ses sous-dossiers contiennent %@ photos. Le chargement de leurs aperçus peut prendre du temps."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questa cartella e le sue sottocartelle contengono %@ foto. Il caricamento delle anteprime potrebbe richiedere del tempo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このフォルダとそのサブフォルダには %@ 枚の写真があります。プレビューの読み込みに時間がかかる場合があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 폴더와 하위 폴더에는 사진이 %@장 있습니다. 미리보기를 불러오는 데 시간이 걸릴 수 있습니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze map en de bijbehorende submappen bevatten %@ foto’s. Het laden van de voorvertoningen kan even duren."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liczba zdjęć w tym folderze i jego podfolderach wynosi %@. Wczytywanie ich podglądów może chwilę potrwać."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pasta e suas subpastas contêm %@ fotos. As prévias podem levar algum tempo para carregar."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta pasta e as respetivas subpastas contêm %@ fotografias. As pré-visualizações podem demorar algum tempo a carregar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Количество фотографий в этой папке и её вложенных папках — %@. Загрузка миниатюр может занять некоторое время."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Den här mappen och dess undermappar innehåller %@ foton. Det kan ta en stund att läsa in förhandsvisningarna."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu klasörde ve alt klasörlerinde %@ fotoğraf var. Önizlemelerin yüklenmesi biraz zaman alabilir."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此文件夹及其子文件夹中共有 %@ 张照片。加载预览图可能需要一些时间。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此檔案夾及其子檔案夾中共有 %@ 張照片。載入預覽圖可能需要一些時間。"
           }
         }
       }

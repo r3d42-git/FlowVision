@@ -32,6 +32,49 @@ private final class FileInfoScanState {
     }
 }
 
+enum SubfolderPhotoCounter {
+    fileprivate static let metadataKeys: Set<URLResourceKey> = [.isDirectoryKey, .isAliasFileKey, .isSymbolicLinkKey]
+
+    fileprivate static func isPhoto(_ url: URL, values: URLResourceValues?, extensions: Set<String>) -> Bool {
+        values?.isDirectory == false && values?.isAliasFile == false &&
+            values?.isSymbolicLink == false && extensions.contains(url.pathExtension.lowercased())
+    }
+
+    // nil means cancelled. A partial count is a lower bound when metadata or a subtree is inaccessible.
+    static func count(at folderURL: URL, showHidden: Bool, photoExtensions: Set<String>,
+                      isCancelled: () -> Bool) -> (count: Int, complete: Bool)? {
+        guard !isCancelled() else { return nil }
+        guard !photoExtensions.isEmpty else { return (0, true) }
+        guard let root = try? folderURL.resourceValues(forKeys: metadataKeys),
+              root.isDirectory == true, root.isAliasFile == false, root.isSymbolicLink == false else {
+            return (0, false)
+        }
+        var complete = true
+        let options: FileManager.DirectoryEnumerationOptions = showHidden
+            ? [.skipsPackageDescendants] : [.skipsPackageDescendants, .skipsHiddenFiles]
+        guard let entries = FileManager.default.enumerator(at: folderURL, includingPropertiesForKeys: Array(metadataKeys),
+                                                           options: options, errorHandler: { _, _ in
+            complete = false
+            return true
+        }) else { return (0, false) }
+
+        var count = 0
+        while !isCancelled() {
+            guard let url = entries.nextObject() as? URL else { return (count, complete) }
+            guard let values = try? url.resourceValues(forKeys: metadataKeys),
+                  values.isDirectory != nil, values.isAliasFile != nil, values.isSymbolicLink != nil else {
+                complete = false
+                continue
+            }
+            // DirectoryEnumerator already treats POSIX links and Finder alias files as leaves.
+            if isPhoto(url, values: values, extensions: photoExtensions) {
+                count += 1
+            }
+        }
+        return nil
+    }
+}
+
 extension ViewController {
     
     func scanFiles(at folderURL: URL, scope: FolderContentScope, properties: [URLResourceKey]) -> (urls: [URL], completed: Bool) {
@@ -119,14 +162,13 @@ extension ViewController {
                 lock.unlock()
                 if cancelled { break }
                 
-                let isFinderAlias = url.isFinderAlias
-                if isFinderAlias { enumerator?.skipDescendants() }
-                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                let values = try? url.resourceValues(forKeys: SubfolderPhotoCounter.metadataKeys)
+                let isFinderAlias = values?.isAliasFile == true && values?.isSymbolicLink != true
                 let isDirectory = !isFinderAlias && values?.isDirectory == true
-                let isPhoto = !isDirectory && !isFinderAlias && photoExtensions.contains(url.pathExtension.lowercased())
+                let isPhoto = SubfolderPhotoCounter.isPhoto(url, values: values, extensions: photoExtensions)
                 // Keep the normal top-level listing and add only photos from deeper levels.
                 let includeItem = scope == .subfolderPhotos
-                    ? (enumerator?.level == 1 || (isPhoto && values?.isSymbolicLink != true))
+                    ? (enumerator?.level == 1 || isPhoto)
                     : (!isDirectory || isRecursiveContainFolder)
                 if includeItem {
                     lock.lock()

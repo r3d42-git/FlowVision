@@ -115,17 +115,13 @@ extension ViewController {
         publicVar.profile.saveToUserDefaults(withKey: "CustomStyle_v2_current")
     }
     
-    var subfolderPhotosFolderPath: String? {
+    var subfolderPhotosFolderURL: URL? {
         fileDB.lock()
         defer { fileDB.unlock() }
         guard let url = URL(string: fileDB.curFolder),
-              fileDB.db[SortKeyDir(fileDB.curFolder)] != nil else { return nil }
-        return FolderContentScope.preferenceKey(for: url)
-    }
-
-    var showsSubfolderPhotos: Bool {
-        guard let path = subfolderPhotosFolderPath else { return false }
-        return globalVar.subfolderPhotoPaths.contains(path)
+              fileDB.db[SortKeyDir(fileDB.curFolder)] != nil,
+              FolderContentScope.preferenceKey(for: url) != nil else { return nil }
+        return url
     }
 
     func folderContentScope(for url: URL) -> FolderContentScope {
@@ -135,32 +131,21 @@ extension ViewController {
         return .subfolderPhotos
     }
 
-    func toggleSubfolderPhotos() {
-        guard !publicVar.isInLargeView, let path = subfolderPhotosFolderPath else { return }
-        toggleSubfolderPhotos(for: path)
-    }
-
     func addSubfolderPhotosItem(to menu: NSMenu, for folderURL: URL) {
-        guard let path = FolderContentScope.preferenceKey(for: folderURL) else { return }
-        let item = menu.addItem(withTitle: NSLocalizedString("Show Photos from Subfolders", comment: "显示子文件夹中的照片"),
-                                action: #selector(toggleContextFolderPhotos(_:)), keyEquivalent: "")
-        item.target = self
-        item.representedObject = path
-        item.state = globalVar.subfolderPhotoPaths.contains(path) ? .on : .off
+        guard FolderContentScope.preferenceKey(for: folderURL) != nil else { return }
+        let item = SubfolderPhotosMenuItem()
+        menu.addItem(item)
+        item.countPhotos(in: folderURL, for: self)
     }
 
-    @objc private func toggleContextFolderPhotos(_ sender: NSMenuItem) {
-        guard let path = sender.representedObject as? String else { return }
-        toggleSubfolderPhotos(for: path)
-    }
-
-    private func toggleSubfolderPhotos(for path: String) {
-        if globalVar.subfolderPhotoPaths.contains(path) {
-            globalVar.subfolderPhotoPaths.remove(path)
-        } else {
+    func setShowsSubfolderPhotos(_ enabled: Bool, for path: String) {
+        guard globalVar.subfolderPhotoPaths.contains(path) != enabled else { return }
+        if enabled {
             globalVar.subfolderPhotoPaths.insert(path)
+        } else {
+            globalVar.subfolderPhotoPaths.remove(path)
         }
-        guard path == subfolderPhotosFolderPath else { return }
+        guard let current = subfolderPhotosFolderURL, path == FolderContentScope.preferenceKey(for: current) else { return }
         publicVar.isRecursiveMode = false
         if !publicVar.isInLargeView { refreshFolderContentsAndSearch() }
     }
@@ -168,7 +153,7 @@ extension ViewController {
     // Another tab can change this folder's preference while this view is inactive.
     func refreshSubfolderPhotosIfNeeded() {
         guard !publicVar.isInLargeView, !publicVar.isInStageOneProgress,
-              subfolderPhotosFolderPath != nil, let url = URL(string: fileDB.curFolder),
+              let url = subfolderPhotosFolderURL,
               folderContentScope(for: url) != publicVar.displayedFolderScope else { return }
         refreshFolderContentsAndSearch()
     }
