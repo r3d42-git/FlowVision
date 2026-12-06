@@ -484,6 +484,49 @@ class ImageInfo {
     }
 }
 
+struct RawJPEGPair: Hashable {
+    let raw: URL
+    let jpeg: URL
+
+    static func find(in urls: [URL], rawExtensions: Set<String>) -> [RawJPEGPair] {
+        var raws = [Substring: [URL]]()
+        var jpegs = [Substring: [URL]]()
+        for url in urls {
+            let ext = url.pathExtension.lowercased()
+            let isJPEG = ext == "jpg" || ext == "jpeg"
+            guard !url.hasDirectoryPath, isJPEG || rawExtensions.contains(ext) else { continue }
+            // Compare the entire encoded path minus its ASCII extension. Preserve the directory,
+            // case, and exact on-disk Unicode spelling even on case-sensitive/network volumes.
+            let stem = url.absoluteString.dropLast(ext.count + 1)
+            if isJPEG {
+                jpegs[stem, default: []].append(url)
+            } else {
+                raws[stem, default: []].append(url)
+            }
+        }
+        return raws.compactMap { stem, candidates in
+            guard let matches = jpegs[stem],
+                  let raw = onlyRegularFile(in: candidates),
+                  let jpeg = onlyRegularFile(in: matches) else { return nil }
+            return RawJPEGPair(raw: raw, jpeg: jpeg)
+        }
+    }
+
+    // Only matched stems need filesystem metadata. A missing resource value leaves the group unpaired.
+    private static func onlyRegularFile(in urls: [URL]) -> URL? {
+        var file: URL?
+        for url in urls {
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .isAliasFileKey, .isSymbolicLinkKey]),
+                  let regular = values.isRegularFile, let alias = values.isAliasFile, let link = values.isSymbolicLink else { return nil }
+            if regular && !alias && !link {
+                guard file == nil else { return nil }
+                file = url
+            }
+        }
+        return file
+    }
+}
+
 class FileModel {
     init(path: String, ver: Int, isDir: Bool = false, isAlias: Bool = false, fileSize: Int? = nil, createDate: Date? = nil, modDate: Date? = nil, addDate: Date? = nil, doNotActualRead:Bool = false){
         self.path=path
@@ -504,6 +547,8 @@ class FileModel {
     var type: FileType = .notSet
     var isAlias: Bool = false
     var isFinderAlias: Bool = false
+    var rawJPEGPair: RawJPEGPair?
+    var isRawJPEGStackCollapsed = false
     var aliasActualExt: String = ""
     var aliasActualType: FileType = .notSet
     
@@ -560,6 +605,7 @@ class DirModel {
     var fileCount: Int = 0
     var searchCount: Int = 0
     var imageCount: Int = 0
+    var physicalImageCount: Int = 0
     var videoCount: Int = 0
     var isMemClearedToAvoidRemainingTask: Bool = false
     var keepScrollPos: Bool = false
@@ -599,6 +645,8 @@ class DirModel {
 
 class DatabaseModel {
     var db = Map<SortKeyDir,DirModel>()
+    var expandedRawJPEGPairs = Set<RawJPEGPair>()
+    var rawJPEGSelectionVersion: Int?
     var curFolder = "file:///"
     var dblock: NSLock = NSLock()
     var ver = 0

@@ -67,7 +67,7 @@ extension ViewController {
             fileDB.lock()
             let curFolder = fileDB.curFolder
             if let dirModel = fileDB.db[SortKeyDir(curFolder)] {
-                imageCount = dirModel.imageCount
+                imageCount = dirModel.physicalImageCount
                 videoCount = dirModel.videoCount
             }
             fileDB.unlock()

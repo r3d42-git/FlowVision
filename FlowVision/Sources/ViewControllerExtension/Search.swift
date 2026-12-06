@@ -222,9 +222,20 @@ extension ViewController {
             return true
         }
         
+        func matches(_ file: FileModel) -> Bool {
+            func matchesPath(_ path: String) -> Bool {
+                guard let name = getFileNameForSearch(path: path) else { return false }
+                return isSearchMatch(fileName: name, searchText: searchText, forceUseRegex: forceUseRegex)
+            }
+
+            if matchesPath(file.path) { return true }
+            guard file.isRawJPEGStackCollapsed, let pair = file.rawJPEGPair else { return false }
+            return matchesPath(pair.jpeg.absoluteString)
+        }
+
         // 获取当前选中的索引
         // Get currently selected index
-        let currentSelectedIndex = collectionView.selectionIndexPaths.min()?.item ?? -1
+        let currentIndex = collectionView.selectionIndexPaths.min()?.item
         
         fileDB.lock()
         let files = fileDB.db[SortKeyDir(fileDB.curFolder)]?.files ?? [:]
@@ -232,20 +243,18 @@ extension ViewController {
         // 检查当前选中项是否符合搜索条件
         // Check if currently selected item matches search condition
         if !firstMatch,
-           let currentIndex = collectionView.selectionIndexPaths.min()?.item,
-           let currentFileName = getFileNameForSearch(path: files.element(atOffset: currentIndex).1.path),
-           isSearchMatch(fileName: currentFileName, searchText: searchText, forceUseRegex: forceUseRegex) {
+           let currentIndex,
+           let currentFile = files.elementSafe(atOffset: currentIndex)?.1,
+           matches(currentFile) {
             if isEnterKey {
                 // 查找下一个或上一个匹配项
                 // Find next or previous match
                 var foundIndex: Int?
                 if isReverse {
                     for (index, file) in files.enumerated().reversed() {
-                        if let fileName = getFileNameForSearch(path: file.1.path) {
-                            if isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: forceUseRegex) && index < currentSelectedIndex {
-                                foundIndex = index
-                                break
-                            }
+                        if index < currentIndex && matches(file.1) {
+                            foundIndex = index
+                            break
                         }
                     }
                     
@@ -253,21 +262,17 @@ extension ViewController {
                     // If reached beginning, jump to end until after current item (to achieve circular navigation)
                     if foundIndex == nil {
                         for (index, file) in files.enumerated().reversed() {
-                            if let fileName = getFileNameForSearch(path: file.1.path) {
-                                if isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: forceUseRegex) && index >= currentSelectedIndex {
-                                    foundIndex = index
-                                    break
-                                }
+                            if index >= currentIndex && matches(file.1) {
+                                foundIndex = index
+                                break
                             }
                         }
                     }
                 } else {
                     for (index, file) in files.enumerated() {
-                        if let fileName = getFileNameForSearch(path: file.1.path) {
-                            if isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: forceUseRegex) && index > currentSelectedIndex {
-                                foundIndex = index
-                                break
-                            }
+                        if index > currentIndex && matches(file.1) {
+                            foundIndex = index
+                            break
                         }
                     }
                     
@@ -275,11 +280,9 @@ extension ViewController {
                     // If reached end, jump to beginning until before current item (to achieve circular navigation)
                     if foundIndex == nil {
                         for (index, file) in files.enumerated() {
-                            if let fileName = getFileNameForSearch(path: file.1.path) {
-                                if isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: forceUseRegex) && index <= currentSelectedIndex {
-                                    foundIndex = index
-                                    break
-                                }
+                            if index <= currentIndex && matches(file.1) {
+                                foundIndex = index
+                                break
                             }
                         }
                     }
@@ -318,11 +321,9 @@ extension ViewController {
         // Search from beginning for first match
         var foundIndex: Int?
         for (index, file) in files.enumerated() {
-            if let fileName = getFileNameForSearch(path: file.1.path) {
-                if isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: forceUseRegex) {
-                    foundIndex = index
-                    break
-                }
+            if matches(file.1) {
+                foundIndex = index
+                break
             }
         }
         fileDB.unlock()

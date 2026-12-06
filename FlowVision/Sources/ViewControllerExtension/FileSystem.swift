@@ -76,11 +76,30 @@ enum SubfolderPhotoCounter {
 }
 
 extension ViewController {
+
+    func setRawJPEGStackExpanded(_ expanded: Bool, for pair: RawJPEGPair) {
+        fileDB.lock()
+        if expanded {
+            fileDB.expandedRawJPEGPairs.insert(pair)
+        } else {
+            fileDB.expandedRawJPEGPairs.remove(pair)
+        }
+        fileDB.rawJPEGSelectionVersion = fileDB.ver + 1
+        fileDB.unlock()
+        publicVar.filesForLocateAfterChange = [(expanded ? pair.jpeg : pair.raw).absoluteString]
+        publicVar.filesForLocateAfterChangeTime = .now()
+        refreshCollectionView(needLoadThumbPriority: true)
+    }
     
     func scanFiles(at folderURL: URL, scope: FolderContentScope, properties: [URLResourceKey]) -> (urls: [URL], completed: Bool) {
         var options: FileManager.DirectoryEnumerationOptions = publicVar.isShowHiddenFile ? [] : [.skipsHiddenFiles]
         if scope == .subfolderPhotos { options.insert(.skipsPackageDescendants) }
+        let lock = NSLock()
+        var scanHadErrors = false
         let enumerator = FileManager.default.enumerator(at: folderURL, includingPropertiesForKeys: properties, options: options, errorHandler: { (url, error) -> Bool in
+            lock.lock()
+            scanHadErrors = true
+            lock.unlock()
             log("Error enumerating \(url): \(error.localizedDescription)", level: .warn)
             return true
         })
@@ -88,7 +107,6 @@ extension ViewController {
         let isRecursiveContainFolder = publicVar.isRecursiveContainFolder
         let photoExtensions = Set(globalVar.HandledImageAndRawExtensions)
         
-        let lock = NSLock()
         var isCancelled = false
         var scannedURLs = [URL]()
         var fileCount = 0
@@ -163,6 +181,11 @@ extension ViewController {
                 if cancelled { break }
                 
                 let values = try? url.resourceValues(forKeys: SubfolderPhotoCounter.metadataKeys)
+                if values == nil {
+                    lock.lock()
+                    scanHadErrors = true
+                    lock.unlock()
+                }
                 let isFinderAlias = values?.isAliasFile == true && values?.isSymbolicLink != true
                 let isDirectory = !isFinderAlias && values?.isDirectory == true
                 let isPhoto = SubfolderPhotoCounter.isPhoto(url, values: values, extensions: photoExtensions)
@@ -244,7 +267,7 @@ extension ViewController {
         
         lock.lock()
         defer { lock.unlock() }
-        return (scannedURLs, !isCancelled)
+        return (scannedURLs, enumerator != nil && !scanHadErrors && !isCancelled)
     }
     
     func scanVirtualFiles(at folderURL: URL, contents: inout [URL], properties: [URLResourceKey],
@@ -317,6 +340,7 @@ extension ViewController {
             fileDB.unlock()
             return
         }
+        let isStackChange = fileDB.rawJPEGSelectionVersion == fileDB.ver
         fileDB.unlock()
         // 找后继时如果不是父目录还小于它则停止
         // Stop when finding successor if not parent directory and less than it
@@ -334,6 +358,7 @@ extension ViewController {
         let scope = folderContentScope(for: folderURL)
         let isVirtualFolder = folderURL.path.hasPrefix("/VirtualFinderTagsFolder")
         let isInSameDir = scope == .currentFolder && !isVirtualFolder
+        var completed = !skip
         if !skip {
             do {
                 let curDirURLCacheParameters = (folderURL, scope, publicVar.isShowHiddenFile, publicVar.isRecursiveContainFolder, properties)
@@ -341,7 +366,6 @@ extension ViewController {
                     contents = dirURLCache
                 } else {
                     dirURLCache.removeAll()
-                    var completed = true
                     if isVirtualFolder {
                         let tagName = folderURL.lastPathComponent
                         scanVirtualFiles(at: folderURL, contents: &contents, properties: properties, tagName: tagName)
@@ -357,7 +381,9 @@ extension ViewController {
                         dirURLCacheParameters = curDirURLCacheParameters
                     }
                 }
-            }catch{}
+            } catch {
+                completed = false
+            }
         }
 
         // 过滤隐藏文件
@@ -381,6 +407,12 @@ extension ViewController {
             // 过滤掉其他隐藏文件
             return !isHidden || publicVar.isShowHiddenFile
         }
+
+        // Establish uniqueness before filename/tag/rating filters can hide an ambiguous sibling.
+        // A virtual tag collection or partial scan has no complete listing of visible siblings.
+        let showsBothFormats = publicVar.isShowAllTypeFile || (publicVar.isShowImageFile && publicVar.isShowRawFile)
+        let canIdentifyPairs = completed && !isVirtualFolder && showsBothFormats
+        let physicalPairs = canIdentifyPairs ? RawJPEGPair.find(in: contents, rawExtensions: Set(globalVar.HandledRawExtensions)) : []
 
         // 更新增强索引
         // Update enhanced index
@@ -482,9 +514,9 @@ extension ViewController {
         
         // Exif排序时间警告
         // Exif sort time warning
-        if publicVar.profile.sortType == .exifDateA || publicVar.profile.sortType == .exifDateZ
+        if !isStackChange && (publicVar.profile.sortType == .exifDateA || publicVar.profile.sortType == .exifDateZ
             || publicVar.profile.sortType == .exifPixelA || publicVar.profile.sortType == .exifPixelZ
-            || publicVar.profile.sortType == .ratingA || publicVar.profile.sortType == .ratingZ {
+            || publicVar.profile.sortType == .ratingA || publicVar.profile.sortType == .ratingZ) {
             
             if isExifSortTimeExceedCancel(folderURL: folderURL, imageCount: imageCount, videoCount: videoCount) {
                 contents.removeAll()
@@ -493,6 +525,44 @@ extension ViewController {
             }
         }
         
+        let visiblePaths = physicalPairs.isEmpty ? [] : Set(filesUrlInFolder.map(\.absoluteString))
+        var pairsByPath = [String: RawJPEGPair]()
+        var collapsedJPEGs = Set<String>()
+        let locatePaths = Set(publicVar.filesForLocateAfterChange)
+        let openedPath = publicVar.openFromFinderPath
+        let openedCanonicalPath = !openedPath.isEmpty && !physicalPairs.isEmpty
+            ? URL(string: openedPath)?.resolvingActualFilePath().absoluteString : nil
+        fileDB.lock()
+        if canIdentifyPairs && !fileDB.expandedRawJPEGPairs.isEmpty {
+            let currentPairs = Set(physicalPairs)
+            let folderPrefix = folderURL.absoluteString.hasSuffix("/") ? folderURL.absoluteString : folderURL.absoluteString + "/"
+            fileDB.expandedRawJPEGPairs = fileDB.expandedRawJPEGPairs.filter { pair in
+                let parent = pair.raw.deletingLastPathComponent().absoluteString
+                let scanned = scope == .currentFolder ? parent == folderPrefix : parent.hasPrefix(folderPrefix)
+                return !scanned || currentPairs.contains(pair)
+            }
+        }
+        for pair in physicalPairs {
+            let raw = pair.raw.absoluteString
+            let jpeg = pair.jpeg.absoluteString
+            guard visiblePaths.contains(raw), visiblePaths.contains(jpeg) else { continue }
+            pairsByPath[raw] = pair
+            pairsByPath[jpeg] = pair
+            if openedPath == jpeg || openedCanonicalPath == jpeg {
+                publicVar.openFromFinderPath = jpeg
+                fileDB.expandedRawJPEGPairs.insert(pair)
+            } else if locatePaths.contains(jpeg) && !locatePaths.contains(raw) {
+                fileDB.expandedRawJPEGPairs.insert(pair)
+            }
+            if !fileDB.expandedRawJPEGPairs.contains(pair) {
+                collapsedJPEGs.insert(jpeg)
+            }
+        }
+        fileDB.unlock()
+        if !collapsedJPEGs.isEmpty {
+            filesUrlInFolder.removeAll { collapsedJPEGs.contains($0.absoluteString) }
+            searchCount -= collapsedJPEGs.count
+        }
         let fileCount = filesUrlInFolder.count
         // Folder navigation still traverses subFolders when the collection hides their tiles.
         let visibleFolders = scope == .subfolderPhotos ? [] : subFolders
@@ -511,7 +581,8 @@ extension ViewController {
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.folderCount=visibleFolders.count
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.fileCount=fileCount
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.searchCount=searchCount
-            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.imageCount=imageCount
+            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.physicalImageCount=imageCount
+            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.imageCount=imageCount - collapsedJPEGs.count
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.videoCount=videoCount
         }
         fileDB.db[SortKeyDir(folderURL.absoluteString)]!.isMemClearedToAvoidRemainingTask=false
@@ -576,6 +647,12 @@ extension ViewController {
             let folderpath = folderURL.absoluteString
             let dirModel = fileDB.db[SortKeyDir(folderpath)]!
             let propertySet = Set(properties)
+            // A stack toggle keeps the current ordering. Looking up existing models by their path
+            // avoids extracting EXIF again just to compare freshly constructed B-tree keys.
+            var existingByPath = [String: (SortKeyFile, FileModel)]()
+            if isStackChange {
+                for (key, file) in dirModel.files { existingByPath[file.path] = (key, file) }
+            }
             for (i, url) in (filesUrlInFolder + visibleFolders).enumerated() {
                 let isDir = i >= fileCount
                 let fileSortKey = SortKeyFile(url.absoluteString, isDir: isDir, isInSameDir: isInSameDir, sortType: publicVar.profile.sortType, isSortFolderFirst: publicVar.profile.isSortFolderFirst, isSortUseFullPath: publicVar.profile.isSortUseFullPath, randomSeed: publicVar.randomSeed)
@@ -610,26 +687,28 @@ extension ViewController {
                 }
                 // log("i:",i,"path:",fileSortKey.path.removingPercentEncoding)
                 let newFileModel=FileModel(path: fileSortKey.path, ver: dirModel.ver, isDir: isDir, isAlias: isAlias, fileSize: fileSize, createDate: createDate, modDate: modDate, addDate: addDate, doNotActualRead: doNotActualRead)
+                let pair = pairsByPath[fileSortKey.path]
+                let collapsed = pair.map { collapsedJPEGs.contains($0.jpeg.absoluteString) } ?? false
+                newFileModel.rawJPEGPair = pair
+                newFileModel.isRawJPEGStackCollapsed = collapsed
                 newFileModel.isFinderAlias = isFinderAlias
                 newFileModel.finderTags = finderTags
                 newFileModel.isHidden = isHiddenFile
                 // log(fileSortKey.path)
-                if let file = dirModel.files[fileSortKey] {
-                    if file.path == fileSortKey.path && file.isFinderAlias == isFinderAlias {
+                let previous = existingByPath[fileSortKey.path] ?? dirModel.files[fileSortKey].map { (fileSortKey, $0) }
+                if let (oldKey, file) = previous {
+                    if file.path == fileSortKey.path && file.isFinderAlias == isFinderAlias && file.isDir == isDir &&
+                        file.fileSize == fileSize && file.modDate == modDate && file.createDate == createDate && file.addDate == addDate {
                         file.ver = dirModel.ver
+                        file.rawJPEGPair = pair
+                        file.isRawJPEGStackCollapsed = collapsed
                         file.isDir=isDir
                         file.isAlias=isAlias
                         file.doNotActualRead=doNotActualRead
                         file.isHidden=isHiddenFile
                         file.finderTags=finderTags
-                        // 检查文件或文件夹是否有变化(文件夹fileSize为nil)
-                        // Check if file or folder has changed (folder fileSize is nil)
-                        if fileSize != file.fileSize || modDate != file.modDate {
-                            dirModel.files[fileSortKey] = newFileModel
-                        }
                     }else{
-                        // A case change or a replacement with an alias invalidates the cached key and preview.
-                        dirModel.files.removeValue(forKey: fileSortKey)
+                        dirModel.files.removeValue(forKey: oldKey)
                         dirModel.files[fileSortKey] = newFileModel
                     }
                 }else{
@@ -971,6 +1050,7 @@ extension ViewController {
         fileDB.lock()
         let curFolder = fileDB.curFolder
         let dirFiles = fileDB.db[SortKeyDir(curFolder)]?.files
+        let isStackSelection = fileDB.rawJPEGSelectionVersion == fileDB.ver
         fileDB.unlock()
         
         // 向上或者后退时定位文件夹
@@ -1007,7 +1087,7 @@ extension ViewController {
         // Select changed files after paste or move
         if !publicVar.filesForLocateAfterChange.isEmpty {
             let elapsed = Double(DispatchTime.now().uptimeNanoseconds - publicVar.filesForLocateAfterChangeTime.uptimeNanoseconds) / 1_000_000_000
-            if elapsed > elapsedThreshold {
+            if elapsed > elapsedThreshold && !isStackSelection {
                 publicVar.filesForLocateAfterChange.removeAll()
                 return
             }

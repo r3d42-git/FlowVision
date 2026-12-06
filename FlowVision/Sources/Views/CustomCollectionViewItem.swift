@@ -453,7 +453,9 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         // Top-right corner HDR/RAWlabel
         let isShowThumbnailBadge = viewController.publicVar.profile.getValue(forKey: "isShowThumbnailBadge") == "true"
         let isRawImage = globalVar.HandledRawExtensions.contains(imageViewObj.url?.pathExtension.lowercased() ?? "noExtention")
-        if isRawImage {
+        if file.isRawJPEGStackCollapsed {
+            imageLabel.stringValue = "RAW+JPG"
+        }else if isRawImage {
             imageLabel.stringValue="RAW"
         }else if (file.imageInfo?.isHDR ?? false) {
             imageLabel.stringValue="HDR"
@@ -1131,6 +1133,12 @@ class CustomCollectionViewItem: NSCollectionViewItem {
                 if selectedCount == 1 {
                     let actionItemOpen = menu.addItem(withTitle: NSLocalizedString("Open", comment: "打开"), action: #selector(actOpen), keyEquivalent: " ")
                     actionItemOpen.keyEquivalentModifierMask = []
+                    if file.rawJPEGPair != nil {
+                        let title = file.isRawJPEGStackCollapsed
+                            ? NSLocalizedString("Expand Stack", comment: "Show the RAW and JPEG as separate photos")
+                            : NSLocalizedString("Collapse Stack", comment: "Show the RAW and JPEG as one photo stack")
+                        menu.addItem(withTitle: title, action: #selector(toggleRawJPEGStack), keyEquivalent: "")
+                    }
                 }
                 
                 if (true || selectedCount > 1 || file.type == .folder || file.type == .image || (file.type == .video && globalVar.useInternalPlayer && globalVar.HandledNativeSupportedVideoExtensions.contains(file.ext.lowercased()))) {
@@ -1310,6 +1318,11 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         }
     }
     
+    @objc private func toggleRawJPEGStack() {
+        guard let pair = file.rawJPEGPair, let controller = getViewController(collectionView) else { return }
+        controller.setRawJPEGStackExpanded(file.isRawJPEGStackCollapsed, for: pair)
+    }
+
     @objc func actOpenInNewTab() {
         // 按住 Cmd 点击菜单项时在后台打开
         // Hold Cmd when clicking the menu item to open in background
