@@ -452,6 +452,8 @@ extension ViewController {
         }
         
         let fileCount = filesUrlInFolder.count
+        // Folder navigation still traverses subFolders when the collection hides their tiles.
+        let visibleFolders = scope == .subfolderPhotos ? [] : subFolders
 
         // 标记当前节点
         // Mark current node
@@ -464,7 +466,7 @@ extension ViewController {
             // 文件过滤
             // File filtering
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.isFiltered = publicVar.isFilenameFilterOn
-            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.folderCount=subFolders.count
+            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.folderCount=visibleFolders.count
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.fileCount=fileCount
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.searchCount=searchCount
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.imageCount=imageCount
@@ -532,7 +534,7 @@ extension ViewController {
             let folderpath = folderURL.absoluteString
             let dirModel = fileDB.db[SortKeyDir(folderpath)]!
             let propertySet = Set(properties)
-            for (i, url) in (filesUrlInFolder + subFolders).enumerated() {
+            for (i, url) in (filesUrlInFolder + visibleFolders).enumerated() {
                 let isDir = i >= fileCount
                 let fileSortKey = SortKeyFile(url.absoluteString, isDir: isDir, isInSameDir: isInSameDir, sortType: publicVar.profile.sortType, isSortFolderFirst: publicVar.profile.isSortFolderFirst, isSortUseFullPath: publicVar.profile.isSortUseFullPath, randomSeed: publicVar.randomSeed)
                 let isFinderAlias = url.isFinderAlias
