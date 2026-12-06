@@ -2445,46 +2445,41 @@ class ViewController: NSViewController, NSSplitViewDelegate, NSSearchFieldDelega
     }
     
     func handleDraggedFiles(_ urls: [URL]) {
-        let urls = urls.map { $0.resolvingActualFilePath() }
-        var folderPath="file:///"
-        var path="file:///"
-        
-        let viewController=self
-        
+        guard let firstURL = urls.first else { return }
+        let folderURL: URL
         if urls.count == 1 {
-            if urls[0].hasDirectoryPath {
-                folderPath=""+urls[0].absoluteString
-                if viewController.publicVar.isInLargeView {
-                    // 由于图像关闭有动画，导致大图时瞬间关闭再打开大图会有bug，因此暂时只对目录关闭大图
-                    // Due to image close animation, instantly closing and reopening large image when in large view causes bug, so temporarily only close large image for directories
-                    viewController.closeLargeImage(0)
-                }
-            }else{
-                // 限制文件类型
-                // Limit file types
-                if !globalVar.HandledImageAndRawExtensions.contains(urls[0].pathExtension.lowercased()) {return}
-                folderPath=""+urls[0].deletingLastPathComponent().absoluteString
-                path=""+urls[0].absoluteString
-                viewController.publicVar.openFromFinderPath=path
-                viewController.OpenLargeImageFromFinder(path: path)
-                
-                NSDocumentController.shared.noteNewRecentDocumentURL(urls[0])
-            }
-        } else if urls.count >= 2 {
-            folderPath=""+urls[0].deletingLastPathComponent().absoluteString
-        }
-        
-        viewController.switchDirByDirection(direction: .zero, dest: folderPath, doCollapse: true, expandLast: true, skip: false, stackDeep: 0)
-        
-        for url in urls {
-            if url.hasDirectoryPath {
-                // 处理文件夹
-                log("Dragged folder: \(url.path)")
+            let finderAlias = firstURL.finderAliasForOpening
+            let target: URL
+            if let finderAlias {
+                guard let resolved = finderAlias.resolvingFinderAliasForOpening() else { return }
+                target = resolved
             } else {
-                // 处理文件
-                log("Dragged file: \(url.path)")
+                target = firstURL.resolvingActualFilePath()
             }
+
+            if target.hasDirectoryPath {
+                folderURL = target
+                if publicVar.isInLargeView {
+                    closeLargeImage(0)
+                }
+            } else {
+                let canOpen = finderAlias != nil ? target.canOpenInLargeView : globalVar.HandledImageAndRawExtensions.contains(target.pathExtension.lowercased())
+                guard canOpen else {
+                    if finderAlias != nil { NSWorkspace.shared.open(target) }
+                    return
+                }
+
+                folderURL = target.deletingLastPathComponent()
+                let path = target.absoluteString
+                publicVar.openFromFinderPath = path
+                OpenLargeImageFromFinder(path: path)
+                NSDocumentController.shared.noteNewRecentDocumentURL(target)
+            }
+        } else {
+            folderURL = firstURL.deletingLastPathComponent().resolvingActualFilePath()
         }
+
+        switchDirByDirection(direction: .zero, dest: folderURL.absoluteString, doCollapse: true, expandLast: true, skip: false, stackDeep: 0)
     }
     
 }

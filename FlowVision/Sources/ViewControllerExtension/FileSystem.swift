@@ -7,6 +7,7 @@ import Foundation
 import Cocoa
 import AVFoundation
 import DiskArbitration
+import UniformTypeIdentifiers
 
 private class ScanCancelHandler: NSObject {
     var onCancel: (() -> Void)?
@@ -116,14 +117,16 @@ extension ViewController {
                 lock.unlock()
                 if cancelled { break }
                 
-                let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                let isFinderAlias = url.isFinderAlias
+                if isFinderAlias { enumerator?.skipDescendants() }
+                let isDirectory = !isFinderAlias && ((try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false)
                 if !isDirectory || isRecursiveContainFolder {
                     lock.lock()
                     scannedURLs.append(url)
                     fileCount += 1
-                    if globalVar.HandledImageAndRawExtensions.contains(url.pathExtension.lowercased()) {
+                    if !isFinderAlias && globalVar.HandledImageAndRawExtensions.contains(url.pathExtension.lowercased()) {
                         imageCount += 1
-                    } else if globalVar.HandledVideoExtensions.contains(url.pathExtension.lowercased()) && isNotFalseTsVideoFile(url) {
+                    } else if !isFinderAlias && globalVar.HandledVideoExtensions.contains(url.pathExtension.lowercased()) && isNotFalseTsVideoFile(url) {
                         videoCount += 1
                     }
                     let fc = fileCount
@@ -256,7 +259,7 @@ extension ViewController {
         
         // 找到了则停止
         // Stop if found
-        if round != searchFolderRound {return}
+        if round != searchFolderRound || folderURL.isFinderAlias {return}
         // 重复的则停止
         // Stop if duplicate
         fileDB.lock()
@@ -300,7 +303,7 @@ extension ViewController {
                         dirURLCache = try FileManager.default.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: properties, options: [])
                     }
                 }
-                contents.append(contentsOf: dirURLCache)
+                contents = dirURLCache
             }catch{}
         }
 
@@ -376,23 +379,13 @@ extension ViewController {
             }
         }
         
-        // 过滤出目录列表（含指向目录的替身）
-        // Filter out directory list (including aliases pointing to directories)
+        // A Finder alias is a file in its own right. Only POSIX links can lead to a directory here.
         var subFolders = contents.filter { url in
-            if let isDirectoryResourceValue = try? url.resourceValues(forKeys: [.isDirectoryKey]),
-               isDirectoryResourceValue.isDirectory == true {
-                return true
-            }
-            // 替身文件：解析后目标为目录则算作目录
-            // Alias file: treat as directory if resolved target is a directory
-            if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-               values.isAliasFile == true,
-               let resolved = try? URL(resolvingAliasFileAt: url),
-               resolved.hasDirectoryPath {
-                return true
-            }
-            return false
+            guard !url.isFinderAlias else { return false }
+            guard let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey]) else { return false }
+            return values.isDirectory == true || (values.isSymbolicLink == true && (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true)
         }
+        let directoryURLs = Set(subFolders)
         // 如果找平级则无视子目录
         // If finding same level, ignore subdirectories
         if folderURL == initURL && sameLevel { subFolders.removeAll() }
@@ -404,33 +397,18 @@ extension ViewController {
         var videoCount=0
         var imageCount=0
         var searchCount=0
-        var fileContents = contents.filter { url in
-            guard let isDirectoryResourceValue = try? url.resourceValues(forKeys: [.isDirectoryKey]), let isDirectory = isDirectoryResourceValue.isDirectory else {
-                return false
+        for file in contents where !directoryURLs.contains(file) {
+            if file.isFinderAlias {
+                filesUrlInFolder.append(file)
+                continue
             }
-            if isDirectory { return false }
-            // 指向目录的替身已归入目录列表，不再计入文件
-            // Aliases pointing to directories are treated as directories, exclude from file list
-            if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-               values.isAliasFile == true,
-               let resolved = try? URL(resolvingAliasFileAt: url),
-               resolved.hasDirectoryPath {
-                return false
-            }
-            return true
-        }
-        for file in fileContents {
-            let aliasValues = try? file.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey])
-            let isAlias = aliasValues?.isAliasFile == true
+            guard let values = try? file.resourceValues(forKeys: [.isDirectoryKey, .isAliasFileKey, .isSymbolicLinkKey]),
+                  values.isDirectory == false else { continue }
+            let isAlias = values.isSymbolicLink == true && values.isAliasFile == true
             let fileExt = file.pathExtension.lowercased()
-            let effectiveExt: String
-            if isAlias, let resolved = try? URL(resolvingAliasFileAt: file) {
-                effectiveExt = resolved.pathExtension.lowercased()
-            } else {
-                effectiveExt = fileExt
-            }
-            let isNotFalseTsVideoFile = isNotFalseTsVideoFile(file)
-            if publicVar.isShowAllTypeFile || (publicVar.HandledFileExtensions.contains(effectiveExt) && isNotFalseTsVideoFile) {
+            let effectiveExt = isAlias ? file.resolvingSymlinksInPath().pathExtension.lowercased() : fileExt
+            let isValidVideoCandidate = isNotFalseTsVideoFile(file)
+            if publicVar.isShowAllTypeFile || (publicVar.HandledFileExtensions.contains(effectiveExt) && isValidVideoCandidate) {
                 filesUrlInFolder.append(file)
             }
             // 不将替身文件统计为图像或视频
@@ -441,10 +419,10 @@ extension ViewController {
             if publicVar.HandledImageAndRawExtensions.contains(fileExt) {
                 imageCount+=1
             }
-            if publicVar.HandledVideoExtensions.contains(fileExt) && isNotFalseTsVideoFile {
+            if publicVar.HandledVideoExtensions.contains(fileExt) && isValidVideoCandidate {
                 videoCount+=1
             }
-            if publicVar.isShowAllTypeFile || (publicVar.HandledSearchExtensions.contains(fileExt) && isNotFalseTsVideoFile) {
+            if publicVar.isShowAllTypeFile || (publicVar.HandledSearchExtensions.contains(fileExt) && isValidVideoCandidate) {
                 searchCount+=1
             }
         }
@@ -457,20 +435,13 @@ extension ViewController {
             
             if isExifSortTimeExceedCancel(folderURL: folderURL, imageCount: imageCount, videoCount: videoCount) {
                 contents.removeAll()
-                fileContents.removeAll()
                 subFolders.removeAll()
                 filesUrlInFolder.removeAll()
             }
         }
         
-        // 好像没必要排序
-        // Seems no need to sort
-        var filesInFolder = filesUrlInFolder.map{$0.absoluteString}
-        let fileCount=filesInFolder.count
-        for folder in subFolders {
-            filesInFolder.append(folder.absoluteString+"_FolderMark")
-        }
-        
+        let fileCount = filesUrlInFolder.count
+
         // 标记当前节点
         // Mark current node
         fileDB.lock()
@@ -551,106 +522,46 @@ extension ViewController {
             let folderpath = folderURL.absoluteString
             let dirModel = fileDB.db[SortKeyDir(folderpath)]!
             let propertySet = Set(properties)
-            // log(filesInFolder.count)
-            for (i,filePath) in filesInFolder.enumerated(){
-                var fileSortKey:SortKeyFile
-                let isDir: Bool
-                if filePath.hasSuffix("_FolderMark") {
-                    fileSortKey = SortKeyFile(String(filePath.dropLast("_FolderMark".count)), isDir: true, isInSameDir: isInSameDir, sortType: publicVar.profile.sortType, isSortFolderFirst: publicVar.profile.isSortFolderFirst, isSortUseFullPath: publicVar.profile.isSortUseFullPath, randomSeed: publicVar.randomSeed)
-                    isDir = true
-                }else{
-                    fileSortKey = SortKeyFile(filePath, isInSameDir: isInSameDir, sortType: publicVar.profile.sortType, isSortFolderFirst: publicVar.profile.isSortFolderFirst, isSortUseFullPath: publicVar.profile.isSortUseFullPath, randomSeed: publicVar.randomSeed)
-                    isDir = false
-                }
-                // 读取文件大小日期
-                // Read file size and dates
-                var isAlias: Bool = false
+            for (i, url) in (filesUrlInFolder + subFolders).enumerated() {
+                let isDir = i >= fileCount
+                let fileSortKey = SortKeyFile(url.absoluteString, isDir: isDir, isInSameDir: isInSameDir, sortType: publicVar.profile.sortType, isSortFolderFirst: publicVar.profile.isSortFolderFirst, isSortUseFullPath: publicVar.profile.isSortUseFullPath, randomSeed: publicVar.randomSeed)
+                let isFinderAlias = url.isFinderAlias
+                var isAlias = isFinderAlias
                 var fileSize: Int?
                 var modDate: Date?
                 var createDate: Date?
                 var addDate: Date?
-                var doNotActualRead = false
+                var doNotActualRead = isFinderAlias
                 var finderTags: [String] = []
                 var isHiddenFile = false
                 do{
-                    // 文件在前i个，目录在后面
-                    // Files in first i items, directories after
-                    if i < fileCount {
-                        let resourceValues = try filesUrlInFolder[i].resourceValues(forKeys: propertySet)
-                        if let tmp = resourceValues.isAliasFile {
-                            isAlias=tmp
-                        }
-                        if let tmp = resourceValues.fileSize {
-                            fileSize=tmp
-                            fileSortKey.size=tmp
-                        }
-                        if let tmp = resourceValues.creationDate {
-                            createDate=tmp
-                            fileSortKey.createDate=tmp
-                        }
-                        if let tmp = resourceValues.contentModificationDate {
-                            modDate=tmp
-                            fileSortKey.modDate=tmp
-                        }
-                        if let tmp = resourceValues.addedToDirectoryDate {
-                            addDate=tmp
-                            fileSortKey.addDate=tmp
-                        }
-                        if let isUbiquitousItem = resourceValues.isUbiquitousItem,
-                           isUbiquitousItem,
-                           let downloadingStatus = resourceValues.ubiquitousItemDownloadingStatus,
-                           downloadingStatus != .current {
-                            doNotActualRead=true
-                        }
-                        isHiddenFile = resourceValues.isHidden ?? false
-                        let tags = (try? filesUrlInFolder[i].resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []
-                        finderTags = tags
-                        // finderTags = resourceValues.tagNames ?? []
-                    // 目录
-                    // Directory
-                    }else{
-                        let resourceValues = try subFolders[i-fileCount].resourceValues(forKeys: propertySet)
-                        if let tmp = resourceValues.isAliasFile {
-                            isAlias=tmp
-                        }
-                        if let tmp = resourceValues.fileSize {
-                            fileSize=tmp
-                            fileSortKey.size=tmp
-                        }
-                        if let tmp = resourceValues.creationDate {
-                            createDate=tmp
-                            fileSortKey.createDate=tmp
-                        }
-                        if let tmp = resourceValues.contentModificationDate {
-                            modDate=tmp
-                            fileSortKey.modDate=tmp
-                        }
-                        if let tmp = resourceValues.addedToDirectoryDate {
-                            addDate=tmp
-                            fileSortKey.addDate=tmp
-                        }
-                        // 由于文件夹下内容没下载全，downloadingStatus好像也会为current，因此只要是icloud文件夹，就不生成缩略图
-                        // Since folder content not fully downloaded, downloadingStatus might also be current, so if it's an iCloud folder, don't generate thumbnails
-                        if let isUbiquitousItem = resourceValues.isUbiquitousItem,
-                           isUbiquitousItem
-                           {
-                            doNotActualRead=true
-                        }
-                        isHiddenFile = resourceValues.isHidden ?? false
-                        let tags = (try? subFolders[i-fileCount].resourceValues(forKeys: [.tagNamesKey]))?.tagNames ?? []
-                        finderTags = tags
-                        // finderTags = resourceValues.tagNames ?? []
+                    let values = try url.resourceValues(forKeys: propertySet)
+                    isAlias = isFinderAlias || values.isAliasFile == true
+                    fileSize = values.fileSize
+                    createDate = values.creationDate
+                    modDate = values.contentModificationDate
+                    addDate = values.addedToDirectoryDate
+                    if let fileSize { fileSortKey.size = fileSize }
+                    if let createDate { fileSortKey.createDate = createDate }
+                    if let modDate { fileSortKey.modDate = modDate }
+                    if let addDate { fileSortKey.addDate = addDate }
+                    if values.isUbiquitousItem == true,
+                       isDir || (values.ubiquitousItemDownloadingStatus.map { $0 != .current } ?? false) {
+                        doNotActualRead = true
                     }
+                    isHiddenFile = values.isHidden ?? false
+                    finderTags = values.tagNames ?? []
                 }catch{
                     log("Error reading properties.")
                 }
                 // log("i:",i,"path:",fileSortKey.path.removingPercentEncoding)
                 let newFileModel=FileModel(path: fileSortKey.path, ver: dirModel.ver, isDir: isDir, isAlias: isAlias, fileSize: fileSize, createDate: createDate, modDate: modDate, addDate: addDate, doNotActualRead: doNotActualRead)
+                newFileModel.isFinderAlias = isFinderAlias
                 newFileModel.finderTags = finderTags
                 newFileModel.isHidden = isHiddenFile
                 // log(fileSortKey.path)
                 if let file = dirModel.files[fileSortKey] {
-                    if file.path == fileSortKey.path {
+                    if file.path == fileSortKey.path && file.isFinderAlias == isFinderAlias {
                         file.ver = dirModel.ver
                         file.isDir=isDir
                         file.isAlias=isAlias
@@ -663,8 +574,7 @@ extension ViewController {
                             dirModel.files[fileSortKey] = newFileModel
                         }
                     }else{
-                        // 大小写变化，需要删除再插入
-                        // Case change, need to delete then insert
+                        // A case change or a replacement with an alias invalidates the cached key and preview.
                         dirModel.files.removeValue(forKey: fileSortKey)
                         dirModel.files[fileSortKey] = newFileModel
                     }
@@ -696,16 +606,17 @@ extension ViewController {
                 ele.1.ver = dirModel.ver
                 ele.1.canBeCalcued = false
                 let fileURL = URL(string: ele.1.path)!
-                let isNotFalseTsVideoFile = isNotFalseTsVideoFile(fileURL)
+                let isValidVideoCandidate = !ele.1.isFinderAlias && isNotFalseTsVideoFile(fileURL)
                 if !ele.1.isDir{
                     ele.1.ext=fileURL.pathExtension.lowercased()
                     if ele.1.isAlias {
                         ele.1.type = .other
-                        if let resolved = try? URL(resolvingAliasFileAt: fileURL) {
+                        if !ele.1.isFinderAlias {
+                            let resolved = fileURL.resolvingSymlinksInPath()
                             ele.1.aliasActualExt = resolved.pathExtension.lowercased()
                             if globalVar.HandledImageAndRawExtensions.contains(ele.1.aliasActualExt) {
                                 ele.1.aliasActualType = .image
-                            } else if globalVar.HandledVideoExtensions.contains(ele.1.aliasActualExt) && isNotFalseTsVideoFile {
+                            } else if globalVar.HandledVideoExtensions.contains(ele.1.aliasActualExt) && isValidVideoCandidate {
                                 ele.1.aliasActualType = .video
                             } else {
                                 ele.1.aliasActualType = .other
@@ -720,7 +631,7 @@ extension ViewController {
                         ele.1.idInImageAndVideo = idInImageAndVideo
                         idInImage += 1
                         idInImageAndVideo += 1
-                    }else if globalVar.HandledVideoExtensions.contains(ele.1.ext) && isNotFalseTsVideoFile {
+                    }else if globalVar.HandledVideoExtensions.contains(ele.1.ext) && isValidVideoCandidate {
                         ele.1.type = .video
                         ele.1.idInImageAndVideo = idInImageAndVideo
                         idInImageAndVideo += 1
@@ -801,7 +712,7 @@ extension ViewController {
                 currLargeImagePos = offset// -(totalCount-fileCount)
                 initLargeImagePos = -1
                 publicVar.openFromFinderPath = ""
-                file.imageInfo=getImageInfo(url: url, needMetadata: true)
+                file.imageInfo = file.isFinderAlias ? nil : getImageInfo(url: url, needMetadata: true)
                 file.originalSize=file.imageInfo?.size
                 if file.originalSize == nil {
                     file.originalSize = DEFAULT_SIZE
@@ -1095,6 +1006,7 @@ extension ViewController {
     
     func switchDirByDirection(direction rawdirection: RightMouseGestureDirection, dest: String = "", doCollapse: Bool = true, expandLast: Bool = true, skip: Bool = false, stackDeep: Int, dryRun: Bool = false, needStopAutoScroll: Bool = true){
         
+        if !dest.isEmpty, let url = URL(string: dest), url.isFinderAlias { return }
         if rawdirection == .zero {
             publicVar.isInStageOneProgress = true
         }
@@ -1245,7 +1157,11 @@ extension ViewController {
 
         // let a=1
         fileDB.lock()
-        var curIndex=fileDB.db.index(forKey: SortKeyDir(startFolder))!
+        guard var curIndex = fileDB.db.index(forKey: SortKeyDir(startFolder)) else {
+            fileDB.unlock()
+            publicVar.isInStageOneProgress = false
+            return
+        }
         if direction != .zero {
             while true {
                 if direction == .right {
@@ -1349,10 +1265,10 @@ extension ViewController {
             lock.unlock()
         }
 
-        func addFile(url: URL, size: Int) {
+        func addFile(url: URL, size: Int, isFinderAlias: Bool = false) {
             let pathExtension = url.pathExtension.lowercased()
-            let isImage = globalVar.HandledImageAndRawExtensions.contains(pathExtension)
-            let isVideo = globalVar.HandledVideoExtensions.contains(pathExtension)
+            let isImage = !isFinderAlias && globalVar.HandledImageAndRawExtensions.contains(pathExtension)
+            let isVideo = !isFinderAlias && globalVar.HandledVideoExtensions.contains(pathExtension)
                 && isNotFalseTsVideoFile(url)
 
             lock.lock()
@@ -1376,34 +1292,21 @@ extension ViewController {
 
         if urls.count == 1 {
             let url = urls[0]
+            if url.isFinderAlias {
+                presentSingleFileInfo(url: url, resolvedUrl: url, isAlias: true, aliasTypeLabel: NSLocalizedString("Finder Alias", comment: "Finder替身"), isFinderAlias: true)
+                return
+            }
             var isDirectory: ObjCBool = false
             if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) {
-
-                let aliasResourceValues = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey])
-                let isAliasFile = aliasResourceValues?.isAliasFile ?? false
-                let isSymlink = aliasResourceValues?.isSymbolicLink ?? false
-                let isAlias = isAliasFile || isSymlink
-                let resolvedUrl: URL
-                let aliasTypeLabel: String
-                if isSymlink {
-                    resolvedUrl = url.resolvingSymlinksInPath()
-                    aliasTypeLabel = NSLocalizedString("Symbolic Link", comment: "符号链接")
-                } else if isAliasFile {
-                    resolvedUrl = (try? URL(resolvingAliasFileAt: url)) ?? url
-                    aliasTypeLabel = NSLocalizedString("Finder Alias", comment: "Finder替身")
+                let isSymlink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true
+                let resolvedUrl = isSymlink ? url.resolvingSymlinksInPath() : url
+                let aliasTypeLabel = isSymlink ? NSLocalizedString("Symbolic Link", comment: "符号链接") : ""
+                if isDirectory.boolValue || resolvedUrl.hasDirectoryPath {
+                    presentSingleFolderInfo(url: url, resolvedUrl: resolvedUrl, isAlias: isSymlink, aliasTypeLabel: aliasTypeLabel)
                 } else {
-                    resolvedUrl = url
-                    aliasTypeLabel = ""
+                    presentSingleFileInfo(url: url, resolvedUrl: resolvedUrl, isAlias: isSymlink, aliasTypeLabel: aliasTypeLabel, isFinderAlias: isSymlink && resolvedUrl.isFinderAlias)
                 }
-                let resolvedIsDirectory = resolvedUrl.hasDirectoryPath
-
-                if !isDirectory.boolValue && !resolvedIsDirectory {
-                    presentSingleFileInfo(url: url, resolvedUrl: resolvedUrl, isAlias: isAlias, aliasTypeLabel: aliasTypeLabel)
-                    return
-                } else {
-                    presentSingleFolderInfo(url: url, resolvedUrl: resolvedUrl, isAlias: isAlias, aliasTypeLabel: aliasTypeLabel)
-                    return
-                }
+                return
             }
         }
 
@@ -1412,7 +1315,7 @@ extension ViewController {
 
     // MARK: - Info window builders
 
-    private func presentSingleFileInfo(url: URL, resolvedUrl: URL, isAlias: Bool, aliasTypeLabel: String) {
+    private func presentSingleFileInfo(url: URL, resolvedUrl: URL, isAlias: Bool, aliasTypeLabel: String, isFinderAlias: Bool) {
         let file = FileModel(path: "", ver: 0)
         file.path = url.absoluteString
         file.fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize)
@@ -1421,8 +1324,8 @@ extension ViewController {
         file.addDate = (try? url.resourceValues(forKeys: [.addedToDirectoryDateKey]).addedToDirectoryDate)
 
         let ext = resolvedUrl.pathExtension.lowercased()
-        let isImage = globalVar.HandledImageAndRawExtensions.contains(ext)
-        let isVideo = globalVar.HandledVideoExtensions.contains(ext) && isNotFalseTsVideoFile(resolvedUrl)
+        let isImage = !isFinderAlias && globalVar.HandledImageAndRawExtensions.contains(ext)
+        let isVideo = !isFinderAlias && globalVar.HandledVideoExtensions.contains(ext) && isNotFalseTsVideoFile(resolvedUrl)
         if isImage || isVideo {
             file.imageInfo = getImageInfo(url: resolvedUrl, needMetadata: true)
         }
@@ -1431,7 +1334,9 @@ extension ViewController {
 
         formatedExifData.insert((NSLocalizedString("File Path", comment: "文件路径"), bidiIsolate(url.deletingLastPathComponent().path + "/")), at: 0)
         if isAlias {
-            formatedExifData.insert((NSLocalizedString("Original Path", comment: "原始路径"), bidiIsolate(resolvedUrl.path)), at: 0)
+            if url != resolvedUrl {
+                formatedExifData.insert((NSLocalizedString("Original Path", comment: "原始路径"), bidiIsolate(resolvedUrl.path)), at: 0)
+            }
             formatedExifData.insert((NSLocalizedString("Alias Type", comment: "替身类型"), aliasTypeLabel), at: 0)
         }
 
@@ -1500,7 +1405,8 @@ extension ViewController {
             resolvedUrl: resolvedUrl,
             file: file,
             isAlias: isAlias,
-            aliasTypeLabel: aliasTypeLabel
+            aliasTypeLabel: aliasTypeLabel,
+            isFinderAlias: isFinderAlias
         )
 
         FileInfoWindowController.show(
@@ -1593,22 +1499,26 @@ extension ViewController {
                 var lastProgressTime = Date.distantPast
                 for url in urls {
                     if isCancelled() { return }
-                    var isDirectory: ObjCBool = false
-                    if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) {
-                        let isAlias = (try? url.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile) ?? false
-                        let aliasSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-                        if isAlias {
-                            let resolvedUrl = try? URL(resolvingAliasFileAt: url)
-                            if let resolved = resolvedUrl, resolved.hasDirectoryPath {
-                                stat.addFolder(size: aliasSize)
+                    let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+                    if url.isFinderAlias {
+                        stat.addFile(url: url, size: size, isFinderAlias: true)
+                    } else {
+                        var isDirectory: ObjCBool = false
+                        if FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) {
+                            let isSymlink = (try? url.resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true
+                            if isSymlink {
+                                let target = url.resolvingSymlinksInPath()
+                                if isDirectory.boolValue {
+                                    stat.addFolder(size: size)
+                                } else {
+                                    stat.addFile(url: target, size: size, isFinderAlias: target.isFinderAlias)
+                                }
+                            } else if isDirectory.boolValue {
+                                stat.addFolder()
+                                self?.getFolderStatistic(url, result: stat, isCancelled: isCancelled, onProgress: onProgress)
                             } else {
-                                stat.addFile(url: resolvedUrl ?? url, size: aliasSize)
+                                stat.addFile(url: url, size: size)
                             }
-                        } else if isDirectory.boolValue {
-                            stat.addFolder()
-                            self?.getFolderStatistic(url, result: stat, isCancelled: isCancelled, onProgress: onProgress)
-                        } else {
-                            stat.addFile(url: url, size: aliasSize)
                         }
                     }
                     if Date().timeIntervalSince(lastProgressTime) >= 0.25 {
@@ -1746,15 +1656,17 @@ extension ViewController {
         return "{}"
     }
 
-    private func buildHeaderForSingleFile(url: URL, resolvedUrl: URL, file: FileModel, isAlias: Bool, aliasTypeLabel: String) -> FileInfoHeader {
-        let icon = NSWorkspace.shared.icon(forFile: resolvedUrl.path)
+    private func buildHeaderForSingleFile(url: URL, resolvedUrl: URL, file: FileModel, isAlias: Bool, aliasTypeLabel: String, isFinderAlias: Bool) -> FileInfoHeader {
+        let icon = isFinderAlias ? NSWorkspace.shared.icon(for: .aliasFile) : NSWorkspace.shared.icon(forFile: resolvedUrl.path)
         icon.size = NSSize(width: 64, height: 64)
 
         var parts: [String] = []
-        if let t = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]))?.localizedTypeDescription, !t.isEmpty {
-            parts.append(t)
-        } else if !url.pathExtension.isEmpty {
-            parts.append(url.pathExtension.uppercased())
+        if !isFinderAlias {
+            if let t = (try? url.resourceValues(forKeys: [.localizedTypeDescriptionKey]))?.localizedTypeDescription, !t.isEmpty {
+                parts.append(t)
+            } else if !url.pathExtension.isEmpty {
+                parts.append(url.pathExtension.uppercased())
+            }
         }
         if let s = file.imageInfo?.size, s.width > 0, s.height > 0 {
             parts.append("\(Int(s.width))×\(Int(s.height))")
@@ -1788,7 +1700,7 @@ extension ViewController {
     private func buildHeaderForMultiSelection(urls: [URL]) -> FileInfoHeader {
         let icon: NSImage
         if urls.count == 1, let first = urls.first {
-            icon = NSWorkspace.shared.icon(forFile: first.path)
+            icon = first.isFinderAlias ? NSWorkspace.shared.icon(for: .aliasFile) : NSWorkspace.shared.icon(forFile: first.path)
         } else {
             icon = NSImage(named: NSImage.multipleDocumentsName) ?? NSImage()
         }
@@ -1798,7 +1710,8 @@ extension ViewController {
     }
     
     func getFolderStatistic(_ folderURL: URL, result: FolderStatisticInfo, isCancelled: () -> Bool = { false }, onProgress: (() -> Void)? = nil) {
-        let properties: [URLResourceKey] = [.isHiddenKey, .isDirectoryKey, .fileSizeKey, .isAliasFileKey]
+        guard !folderURL.isFinderAlias else { return }
+        let properties: [URLResourceKey] = [.isHiddenKey, .isDirectoryKey, .fileSizeKey, .isAliasFileKey, .isSymbolicLinkKey]
         let options:FileManager.DirectoryEnumerationOptions = [] // [.skipsHiddenFiles]
         
         let enumerator = FileManager.default.enumerator(at: folderURL, includingPropertiesForKeys: properties, options: options, errorHandler: { (url, error) -> Bool in
@@ -1807,23 +1720,21 @@ extension ViewController {
         })
 
         var lastProgressTime = Date.distantPast
-        
+        let propertySet = Set(properties)
+
         while let url = enumerator?.nextObject() as? URL {
             if isCancelled() { break }
-            let isDirectory = (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
-            let isAlias = (try? url.resourceValues(forKeys: [.isAliasFileKey]).isAliasFile) ?? false
-            let fileSize = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
-
-            if isAlias && !isDirectory {
-                if let resolved = try? URL(resolvingAliasFileAt: url), resolved.hasDirectoryPath {
-                    result.addFolder(size: fileSize)
-                } else {
-                    result.addFile(url: url, size: fileSize)
-                }
-            } else if !isDirectory {
-                result.addFile(url: url, size: fileSize)
-            } else {
+            let values = try? url.resourceValues(forKeys: propertySet)
+            let fileSize = values?.fileSize ?? 0
+            if url.isFinderAlias {
+                enumerator?.skipDescendants()
+                result.addFile(url: url, size: fileSize, isFinderAlias: true)
+            } else if values?.isDirectory == true {
                 result.addFolder()
+            } else if values?.isSymbolicLink == true && (try? url.resolvingSymlinksInPath().resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true {
+                result.addFolder(size: fileSize)
+            } else {
+                result.addFile(url: url, size: fileSize)
             }
 
             if let onProgress = onProgress, Date().timeIntervalSince(lastProgressTime) >= 0.25 {

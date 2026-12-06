@@ -8,6 +8,7 @@ import Cocoa
 import AVFoundation
 import Vision
 import SDWebImageWebPCoder
+import UniformTypeIdentifiers
 
 private func isDrawableImageSize(_ size: NSSize) -> Bool {
     size.width.isFinite && size.height.isFinite && size.width > 0 && size.height > 0
@@ -320,6 +321,7 @@ func getFileInfo(file: FileModel) {
 func findImageURLs(in directoryURL: URL, maxDepth: Int, maxImages: Int, preferDifferentDirs: Bool = false, timeout: TimeInterval = 1.0) -> [URL] {
     let fileManager = FileManager.default
     let validExtensions = globalVar.HandledFolderThumbExtensions
+    let previewKeys: [URLResourceKey] = [.isDirectoryKey, .isAliasFileKey, .isSymbolicLinkKey]
     // 包含目录及其深度
     // Contains directory and its depth
     var directoriesToVisit: [(URL, Int)] = [(directoryURL, 0)]
@@ -353,7 +355,7 @@ func findImageURLs(in directoryURL: URL, maxDepth: Int, maxImages: Int, preferDi
             }
 
             do {
-                var contents = try fileManager.contentsOfDirectory(at: currentDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
+                var contents = try fileManager.contentsOfDirectory(at: currentDirectory, includingPropertiesForKeys: previewKeys, options: [.skipsHiddenFiles])
 
                 // 打乱目录内容顺序
                 // Shuffle directory contents order
@@ -363,7 +365,7 @@ func findImageURLs(in directoryURL: URL, maxDepth: Int, maxImages: Int, preferDi
 
                 var dirImages: [URL] = []
 
-                for fileURL in contents {
+                for fileURL in contents where !fileURL.isFinderAlias {
                     let resourceValues = try fileURL.resourceValues(forKeys: [.isDirectoryKey])
 
                     if resourceValues.isDirectory ?? false {
@@ -440,7 +442,7 @@ func findImageURLs(in directoryURL: URL, maxDepth: Int, maxImages: Int, preferDi
             }
 
             do {
-                var contents = try fileManager.contentsOfDirectory(at: currentDirectory, includingPropertiesForKeys: [.isDirectoryKey], options: [.skipsHiddenFiles])
+                var contents = try fileManager.contentsOfDirectory(at: currentDirectory, includingPropertiesForKeys: previewKeys, options: [.skipsHiddenFiles])
 
                 // 打乱目录内容顺序
                 // Shuffle directory contents order
@@ -448,7 +450,7 @@ func findImageURLs(in directoryURL: URL, maxDepth: Int, maxImages: Int, preferDi
                     contents.shuffle()
                 }
 
-                for fileURL in contents {
+                for fileURL in contents where !fileURL.isFinderAlias {
                     let resourceValues = try fileURL.resourceValues(forKeys: [.isDirectoryKey])
 
                     if resourceValues.isDirectory ?? false {
@@ -863,27 +865,24 @@ func getVideoThumbnailFFmpeg(for url: URL, at time: TimeInterval = 10) -> NSImag
     return nil
 }
 
-func getFileTypeIcon(url: URL) -> NSImage {
-    // 替身文件：icon(forFile:) 依赖扩展名，无标准扩展名时会返回错误图标
-    // 需手动解析目标路径取正确类型图标，再叠加替身小箭头徽章
-    // Alias file: icon(forFile:) relies on extension; resolve to get correct type icon, then overlay alias badge
-    if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-       values.isAliasFile == true,
-       let resolved = try? URL(resolvingAliasFileAt: url) {
-        let targetIcon = NSWorkspace.shared.icon(forFile: resolved.path)
-        return targetIcon
+// Icon and media providers may follow Finder aliases themselves. Keep alias URLs out of both.
+private func urlForMediaPreview(_ url: URL) -> URL? {
+    guard let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]) else { return nil }
+    if values.isSymbolicLink == true {
+        let target = url.resolvingSymlinksInPath()
+        return target.isFinderAlias ? nil : target
     }
+    return values.isAliasFile == true ? nil : url
+}
+
+func getFileTypeIcon(url: URL) -> NSImage {
+    guard let url = urlForMediaPreview(url) else { return NSWorkspace.shared.icon(for: .data) }
     return NSWorkspace.shared.icon(forFile: url.path)
 }
 
 func getImageThumb(url: URL, size oriSize: NSSize? = nil, refSize: NSSize? = nil, isPreferInternalThumb: Bool = false) -> NSImage? {
     
-    if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-       values.isAliasFile == true,
-       let resolved = try? URL(resolvingAliasFileAt: url),
-       let thumb = getImageThumb(url: resolved, size: oriSize, refSize: refSize, isPreferInternalThumb: isPreferInternalThumb) {
-        return thumb
-    }
+    guard let url = urlForMediaPreview(url) else { return nil }
     
     let size: NSSize?
     if let oriSize {
@@ -1709,7 +1708,7 @@ func getVideoMetadataFFmpeg(for url: URL) -> String? {
 }
 
 func getVideoResolutionAndDateFFmpeg(for url: URL) -> (Int,Int,Date?)? {
-
+    guard let url = urlForMediaPreview(url), isNotFalseTsVideoFile(url) else { return nil }
     // 构建 ffprobe 命令的参数数组
     // Build ffprobe command argument array
     let ffprobeArgs: [String] = [
@@ -1816,11 +1815,7 @@ func getVideoResolutionFFmpeg(for url: URL) -> NSSize? {
 }
 
 func getImageInfo(url: URL, needMetadata: Bool) -> ImageInfo? {
-    if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-       values.isAliasFile == true,
-       let resolved = try? URL(resolvingAliasFileAt: url) {
-        return getImageInfo(url: resolved, needMetadata: needMetadata)
-    }
+    guard let url = urlForMediaPreview(url) else { return nil }
     // let defaultSize = DEFAULT_SIZE
     if !isNotFalseTsVideoFile(url) {
         return nil
@@ -2233,7 +2228,7 @@ func formatExifData(_ imageProperties: [String: Any], isVideo: Bool, needWarp: B
 }
 
 func readRating(from imageURL: URL) -> Int? {
-
+    guard let imageURL = urlForMediaPreview(imageURL) else { return nil }
     // RAW 格式（ORF/CR2/ARW 等）无法被 ImageIO 写回，评级存放在同名 .xmp sidecar 文件中，暂不支持
     // DNG 是 TIFF 容器，ImageIO 一般能读到嵌入的 XMP，因此放行；其余 RAW 直接 reject 以避免无谓的元数据解析
     let unsupportedRawExtensions = globalVar.HandledRawExtensions.filter { $0 != "dng" }

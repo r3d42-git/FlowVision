@@ -40126,6 +40126,17 @@
         }
       }
     },
+    "The original item for “%@” could not be found." : {
+      "comment" : "Finder alias target is unavailable",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Original für „%@“ konnte nicht gefunden werden."
+          }
+        }
+      }
+    },
     "This app is now the default for all specified file types." : {
       "comment" : "此应用现在是所有指定文件类型的默认应用程序。",
       "localizations" : {

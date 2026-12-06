@@ -6,6 +6,7 @@
 import Cocoa
 import AVKit
 import AVFoundation
+import UniformTypeIdentifiers
 
 class CustomCollectionViewItem: NSCollectionViewItem {
     
@@ -759,6 +760,13 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         }
     }
     
+    private var hasMediaThumbnail: Bool {
+        guard !file.isFinderAlias, !file.getThumbFailed else { return false }
+        let actualType = file.isAlias ? file.aliasActualType : file.type
+        let actualExt = file.isAlias ? file.aliasActualExt : file.ext
+        return actualType == .image || actualType == .video || actualExt == "pdf"
+    }
+
     func selectedColor(){
         guard let viewController = getViewController(collectionView) else { return }
         let style = viewController.publicVar.profile
@@ -816,11 +824,9 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         
         // 边框为0时不显示底色
         // Don't show background color when border thickness is 0
-        let actualType = file.isAlias ? file.aliasActualType : file.type
-        let actualExt = file.isAlias ? file.aliasActualExt : file.ext
         if style.ThumbnailBorderThickness == 0 {
             view.layer?.backgroundColor = hexToNSColor(alpha: 0).cgColor
-            if file.getThumbFailed || !(actualType == .image || actualType == .video || actualExt == "pdf") {
+            if !hasMediaThumbnail {
                 imageViewObj.layer?.backgroundColor = hexToNSColor(alpha: 0).cgColor
             }
         }
@@ -903,11 +909,9 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         
         // 边框为0时不显示底色
         // Don't show background color when border thickness is 0
-        let actualType = file.isAlias ? file.aliasActualType : file.type
-        let actualExt = file.isAlias ? file.aliasActualExt : file.ext
         if style.ThumbnailBorderThickness == 0 {
             view.layer?.backgroundColor = hexToNSColor(alpha: 0).cgColor
-            if file.getThumbFailed || !(actualType == .image || actualType == .video || actualExt == "pdf") {
+            if !hasMediaThumbnail {
                 imageViewObj.layer?.backgroundColor = hexToNSColor(alpha: 0).cgColor
             }
         }
@@ -969,9 +973,7 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         
         // 阴影效果
         // Shadow effect
-        let actualType = file.isAlias ? file.aliasActualType : file.type
-        let actualExt = file.isAlias ? file.aliasActualExt : file.ext
-        if (style.ThumbnailShowShadow || style.layoutType == .grid) && (actualType == .image || actualType == .video || actualExt == "pdf") && !file.getThumbFailed {
+        if (style.ThumbnailShowShadow || style.layoutType == .grid) && hasMediaThumbnail {
             view.layer?.shadowColor = NSColor.black.withAlphaComponent(0.4).cgColor
             view.layer?.shadowOffset = CGSize(width: 1.3, height: -1.3)
             view.layer?.shadowRadius = 2.5
@@ -1345,27 +1347,8 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         }
         
         for url in urls {
-            let resolvedUrl: URL
-            if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-               values.isAliasFile == true,
-               let resolved = try? URL(resolvingAliasFileAt: url) {
-                resolvedUrl = resolved
-            } else {
-                resolvedUrl = url
-            }
-            let path = resolvedUrl.absoluteString
-            let ext = resolvedUrl.pathExtension.lowercased()
-            let isDir = (try? resolvedUrl.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory ?? false
-            if isDir {
-                _ = appDelegate.createNewWindow(path, openInBackground: openInBackground)
-            } else if globalVar.HandledImageAndRawExtensions.contains(ext) ||
-                      (globalVar.useInternalPlayer && globalVar.HandledNativeSupportedVideoExtensions.contains(ext) && isNotFalseTsVideoFile(resolvedUrl)) {
-                if let windowController = appDelegate.createNewWindow(path, isLaunchFromFile: true, openInBackground: openInBackground) {
-                    appDelegate.openImageInTargetWindow(path, windowController: windowController)
-                }
-            } else {
-                actOpen()
-            }
+            guard let target = targetForOpening(url) else { continue }
+            appDelegate.openInNewWindow(target, openInBackground: openInBackground)
         }
     }
 
@@ -1377,15 +1360,8 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         let isVirtualFinderTagsFolder = viewController.fileDB.curFolder.hasPrefix("file:///VirtualFinderTagsFolder")
 
         if !(isRecursive || isVirtualFinderTagsFolder) {
-            let resolvedUrl: URL
-            if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-               values.isAliasFile == true,
-               let resolved = try? URL(resolvingAliasFileAt: url) {
-                resolvedUrl = resolved
-            } else {
-                resolvedUrl = url
-            }
-            url = resolvedUrl
+            guard let target = targetForOpening(url) else { return }
+            url = target
         }
 
         let parentURL = url.deletingLastPathComponent()
@@ -1475,11 +1451,19 @@ class CustomCollectionViewItem: NSCollectionViewItem {
     
     func addOpenWithSubMenu(to menu: NSMenu) {
         guard let viewController = getViewController(collectionView) else { return }
-        let fileUrls = viewController.getSelectedURLs()
+        let fileUrls = viewController.getSelectedURLs().map { $0.resolvingSymbolicAlias() ?? $0 }
 
         let openWithMenu = NSMenu(title: "openWith")
         let openWithMenuItem = NSMenuItem(title: NSLocalizedString("Open With", comment: "打开方式"), action: nil, keyEquivalent: "")
         openWithMenuItem.submenu = openWithMenu
+
+        if fileUrls.contains(where: \.isFinderAlias) {
+            let title = NSLocalizedString("Other", comment: "其他") + "…"
+            let item = openWithMenu.addItem(withTitle: title, action: #selector(selectApplication(_:)), keyEquivalent: "")
+            item.target = self
+            menu.addItem(openWithMenuItem)
+            return
+        }
         
         // 获取每种文件类型的一个代表 URL
         // Get a representative URL for each file type
@@ -1515,36 +1499,29 @@ class CustomCollectionViewItem: NSCollectionViewItem {
     }
     
     @objc private func selectApplication(_ sender: NSMenuItem) {
-        guard let viewController = getViewController(collectionView) else { return }
-        let fileUrls = viewController.getSelectedURLs()
-        if let appURL = sender.representedObject as? URL {
-            NSWorkspace.shared.open(fileUrls, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration(), completionHandler: { (app, error) in
-                if let error = error {
-                    log("Error opening file: \(error.localizedDescription)")
-                } else if let app = app {
-                    log("Application \(app.localizedName ?? "Unknown") opened")
-                }
-            })
-        }
+        let panel = NSOpenPanel()
+        panel.directoryURL = URL(fileURLWithPath: "/Applications", isDirectory: true)
+        panel.canChooseDirectories = false
+        panel.allowedContentTypes = [.applicationBundle]
+        guard panel.runModal() == .OK, let appURL = panel.url else { return }
+        openFiles(with: appURL)
     }
     
-    private func resolveAliasIfNeeded(_ url: URL) -> URL {
-        if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-           values.isAliasFile == true,
-           let resolved = try? URL(resolvingAliasFileAt: url) {
-            return resolved
+    private func targetForOpening(_ url: URL) -> URL? {
+        let target = url.resolvingSymbolicAlias() ?? url
+        if target.isFinderAlias {
+            return target.resolvingFinderAliasForOpening()
         }
-        return url
+        return target
     }
     
     private func getRepresentativeUrls(for fileUrls: [URL]) -> [URL] {
         var representativeUrls: [String: URL] = [:]
         
         for fileUrl in fileUrls {
-            let resolved = resolveAliasIfNeeded(fileUrl)
-            let fileExtension = resolved.pathExtension.lowercased()
+            let fileExtension = fileUrl.pathExtension.lowercased()
             if representativeUrls[fileExtension] == nil {
-                representativeUrls[fileExtension] = resolved
+                representativeUrls[fileExtension] = fileUrl
             }
         }
         
@@ -1579,10 +1556,14 @@ class CustomCollectionViewItem: NSCollectionViewItem {
 
     @objc func openFileWithApp(_ sender: NSMenuItem) {
         guard let appURL = sender.representedObject as? URL else { return }
+        openFiles(with: appURL)
+    }
+
+    private func openFiles(with appURL: URL) {
         guard let viewController = getViewController(collectionView) else { return }
         let fileUrls = viewController.getSelectedURLs()
-        
-        let resolvedUrls = fileUrls.map { resolveAliasIfNeeded($0) }
+        let resolvedUrls = fileUrls.compactMap { targetForOpening($0) }
+        guard !resolvedUrls.isEmpty else { return }
         NSWorkspace.shared.open(resolvedUrls, withApplicationAt: appURL, configuration: NSWorkspace.OpenConfiguration(), completionHandler: { (app, error) in
             if let error = error {
                 log("Error opening file: \(error.localizedDescription)")

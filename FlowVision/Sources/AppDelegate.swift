@@ -5,6 +5,7 @@
 
 import Cocoa
 import Settings
+import UniformTypeIdentifiers
 
 @main
 class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemValidation {
@@ -420,65 +421,65 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     }
 
     func application(_ application: NSApplication, openFiles files: [String]) {
-        NSApplication.shared.reply(toOpenOrPrint: .success)
-        for filePath in files {
-            log(filePath)
-        }
-        
+        var didOpen = false
         for path in files {
-            var path = path
-            if path == "." {
-                path = FileManager.default.currentDirectoryPath
-            }
-            
-            guard let url = fileURLPreservingUnicode(path: path)?.resolvingActualFilePath() else { continue }
-            var file = url.absoluteString
-            NSDocumentController.shared.noteNewRecentDocumentURL(url)
-            
-            var isDirectoryObj: ObjCBool = false
-            FileManager.default.fileExists(atPath: path, isDirectory: &isDirectoryObj)
-            let isDirectory=isDirectoryObj.boolValue
-            
-            if isDirectory && file.last != "/" {file=file+"/"}
-            
-            // 新窗口打开
-            // Open in new window
-            if isDirectory{
-                _ = createNewWindow(file)
-            }else{
-                var useCreateWindowShowDelay = false
-                if windowControllers.count == 0 || globalVar.autoHideToolbar {
-                    // 直到大图加载完毕后才显示窗口，用来减少首次启动的画面闪动
-                    // Don't show window until large image is loaded, to reduce startup screen flicker
-                    // 对于多标签页情况的第二个标签页，使用此会导致大图的缩放是按上次记忆而不是当前窗口实际大小，因此除这两种情况外不适合使用
-                    // For second tab in multi-tab case, using this will cause large image scaling to be based on last memory rather than current window actual size, so it's not suitable except for these two cases
-                    useCreateWindowShowDelay = true
-                }
-                if let targetWindowController = createNewWindow(file, useCreateWindowShowDelay: useCreateWindowShowDelay, isLaunchFromFile: true) {
-                    openImageInTargetWindow(file, windowController: targetWindowController)
-                }
+            log(path)
+            let filePath = path == "." ? FileManager.default.currentDirectoryPath : path
+            guard let url = fileURLPreservingUnicode(path: filePath) else { continue }
+            if openDocumentURL(url, delayShowingImageWindow: windowControllers.isEmpty || globalVar.autoHideToolbar) {
+                didOpen = true
             }
         }
+        application.reply(toOpenOrPrint: didOpen ? .success : .failure)
+    }
+
+    @discardableResult
+    private func openDocumentURL(_ url: URL, delayShowingImageWindow: Bool = false) -> Bool {
+        let finderAlias = url.finderAliasForOpening
+        let target: URL
+        if let finderAlias {
+            guard let resolved = finderAlias.resolvingFinderAliasForOpening() else { return false }
+            target = resolved
+        } else {
+            target = url.resolvingActualFilePath()
+        }
+
+        guard openInNewWindow(target, delayShowingImageWindow: delayShowingImageWindow, useDefaultAppForOtherFiles: finderAlias != nil) else { return false }
+        NSDocumentController.shared.noteNewRecentDocumentURL(target)
+        return true
+    }
+
+    @discardableResult
+    func openInNewWindow(_ url: URL, openInBackground: Bool = false, delayShowingImageWindow: Bool = false, useDefaultAppForOtherFiles: Bool = true) -> Bool {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDirectory) else { return false }
+        if isDirectory.boolValue {
+            let folderURL = url.hasDirectoryPath ? url : url.appendingPathComponent("", isDirectory: true)
+            return createNewWindow(folderURL.absoluteString, openInBackground: openInBackground) != nil
+        }
+        if useDefaultAppForOtherFiles && !url.canOpenInLargeView {
+            return NSWorkspace.shared.open(url)
+        }
+        let path = url.absoluteString
+        guard let windowController = createNewWindow(path, useCreateWindowShowDelay: delayShowingImageWindow, isLaunchFromFile: true, openInBackground: openInBackground) else { return false }
+        openImageInTargetWindow(path, windowController: windowController)
+        return true
     }
     
     func openImageInMainWindow(_ openPath: String){
-//        guard let mainViewController=getMainViewController() else {return}
-//        let folderPath=getFileStyleFolderPath(openPath)
-//        let path=getFileStylePath(openPath)
-//        
-//        mainViewController.publicVar.openFromFinderPath=path
-//        mainViewController.OpenLargeImageFromFinder(path: path)
-//        mainViewController.switchDirByDirection(direction: .zero, dest: folderPath, doCollapse: true, expandLast: true, skip: false)
-//        
-        
         guard let mainWindowController = NSApplication.shared.mainWindow?.windowController else {return}
         openImageInTargetWindow(openPath, windowController: mainWindowController)
     }
     
     func openImageInTargetWindow(_ openPath: String, windowController: NSWindowController){
         guard let viewController = windowController.contentViewController as? ViewController else {return}
-        let folderPath=getFileSchemeAbsParentFolderPath(openPath)
-        let path=getFileSchemeAbsPath(openPath)
+        let path = getFileSchemeAbsPath(openPath)
+        guard let url = URL(string: path), url.isFileURL else { return }
+        if let finderAlias = url.finderAliasForOpening {
+            viewController.handleDraggedFiles([finderAlias])
+            return
+        }
+        let folderPath = url.deletingLastPathComponent().absoluteString
         
         viewController.publicVar.openFromFinderPath=path
         viewController.OpenLargeImageFromFinder(path: path)
@@ -495,36 +496,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
         dialog.showsHiddenFiles        = false
         dialog.allowsMultipleSelection = false
         dialog.canChooseDirectories    = true
-        dialog.allowedFileTypes        = globalVar.HandledImageAndRawExtensions
-        
-        if (dialog.runModal() == NSApplication.ModalResponse.OK) {
-            if let result = dialog.url?.resolvingActualFilePath() {
-                // Add the selected document to recent documents
-                NSDocumentController.shared.noteNewRecentDocumentURL(result)
-                
-                log("Selected file: \(result.path)")
-                
-                // 本窗口打开
-                // Open in current window
-                // getMainViewController()?.handleDraggedFiles([result])
-                
-                // 新窗口打开
-                // Open in new window
-                var isDirectoryObj: ObjCBool = false
-                FileManager.default.fileExists(atPath: result.path, isDirectory: &isDirectoryObj)
-                let isDirectory=isDirectoryObj.boolValue
-                if isDirectory {
-                    _ = createNewWindow(result.absoluteString)
-                }else{
-                    if let windowController = createNewWindow(result.absoluteString, isLaunchFromFile: true) {
-                        openImageInTargetWindow(result.absoluteString, windowController: windowController)
-                    }
-                }
-            }
-        } else {
-            // User clicked on "Cancel"
-            return
-        }
+        dialog.resolvesAliases         = false
+        dialog.allowedContentTypes     = globalVar.HandledImageAndRawExtensions.compactMap { UTType(filenameExtension: $0) } + [.aliasFile]
+
+        guard dialog.runModal() == .OK, let url = dialog.url else { return }
+        log("Selected file: \(url.path)")
+        openDocumentURL(url)
     }
     
     func menuNeedsUpdate(_ menu: NSMenu) {

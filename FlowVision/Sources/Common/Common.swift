@@ -132,6 +132,54 @@ func fileURLPreservingUnicode(path: String) -> URL? {
 }
 
 extension URL {
+    var isFinderAlias: Bool {
+        guard isFileURL,
+              let values = try? resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]) else { return false }
+        return values.isAliasFile == true && values.isSymbolicLink != true
+    }
+
+    func resolvingSymbolicAlias() -> URL? {
+        guard isFileURL,
+              (try? resourceValues(forKeys: [.isSymbolicLinkKey]).isSymbolicLink) == true else { return nil }
+        let target = resolvingSymlinksInPath()
+        return target.path == path ? nil : target
+    }
+
+    var finderAliasForOpening: URL? {
+        if isFinderAlias { return self }
+        guard let target = resolvingSymbolicAlias(), target.isFinderAlias else { return nil }
+        return target
+    }
+
+    // Call only in response to an explicit action on a known Finder alias.
+    func resolvingFinderAliasForOpening() -> URL? {
+        var target = self
+        var visitedPaths: Set<String> = []
+        var isDirectory: ObjCBool = false
+        repeat {
+            visitedPaths.insert(target.path)
+            guard let resolved = try? URL(resolvingAliasFileAt: target),
+                  resolved.isFileURL,
+                  !visitedPaths.contains(resolved.path),
+                  FileManager.default.fileExists(atPath: resolved.path, isDirectory: &isDirectory) else {
+                let format = NSLocalizedString("The original item for “%@” could not be found.", comment: "Finder alias target is unavailable")
+                showAlert(message: String(format: format, lastPathComponent))
+                return nil
+            }
+            target = resolved
+        } while target.isFinderAlias
+        if isDirectory.boolValue && !target.hasDirectoryPath {
+            target.appendPathComponent("", isDirectory: true)
+        }
+        return target.resolvingActualFilePath()
+    }
+
+    var canOpenInLargeView: Bool {
+        let ext = pathExtension.lowercased()
+        return globalVar.HandledImageAndRawExtensions.contains(ext) ||
+            (globalVar.useInternalPlayer && globalVar.HandledNativeSupportedVideoExtensions.contains(ext) && isNotFalseTsVideoFile(self))
+    }
+
     // Resolve externally supplied paths to the spelling returned by the filesystem, not to NFC/NFD.
     // Unsupported volumes or missing files retain the supplied URL.
     func resolvingActualFilePath() -> URL {

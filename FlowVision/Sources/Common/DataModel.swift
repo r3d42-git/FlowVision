@@ -191,8 +191,8 @@ class SortKey: Comparable {
                     sortKey.rating = rating
                 }
             }
-            if globalVar.HandledVideoExtensions.contains(ext) && isNotFalseTsVideoFile(URL(string: sortKey.path)!) {
-                if let (width,height,date) = getVideoResolutionAndDateFFmpeg(for: URL(string: sortKey.path)!) {
+            if globalVar.HandledVideoExtensions.contains(ext), let url = URL(string: sortKey.path) {
+                if let (width,height,date) = getVideoResolutionAndDateFFmpeg(for: url) {
                     sortKey.exifPixel = width*height
                     if let date = date {
                         sortKey.exifDate = date
@@ -503,6 +503,7 @@ class FileModel {
     var ext: String = ""
     var type: FileType = .notSet
     var isAlias: Bool = false
+    var isFinderAlias: Bool = false
     var aliasActualExt: String = ""
     var aliasActualType: FileType = .notSet
     

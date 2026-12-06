@@ -213,23 +213,20 @@ extension ViewController {
             // Cancel OCR
             largeImageView.unSetOcr()
             
-            // 替身文件：解析后按目标类型分发处理
-            // Finder alias: resolve and dispatch based on target type
-            if let values = try? url.resourceValues(forKeys: [.isAliasFileKey, .isSymbolicLinkKey]),
-               values.isAliasFile == true,
-               let resolved = try? URL(resolvingAliasFileAt: url) {
-                let resolvedAbsPath = resolved.absoluteString
-                if resolved.hasDirectoryPath {
-                    switchDirByDirection(direction: .zero, dest: resolvedAbsPath, stackDeep: 0)
-                } else if globalVar.HandledImageAndRawExtensions.contains(resolved.pathExtension.lowercased()) ||
-                    (globalVar.useInternalPlayer && globalVar.HandledNativeSupportedVideoExtensions.contains(resolved.pathExtension.lowercased()) && isNotFalseTsVideoFile(resolved)) {
-                    if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
-                        if let windowController = appDelegate.createNewWindow(resolvedAbsPath, isLaunchFromFile: true) {
-                            appDelegate.openImageInTargetWindow(resolvedAbsPath, windowController: windowController)
-                        }
-                    }
-                } else {
-                    NSWorkspace.shared.open(resolved)
+            let aliasTarget: URL?
+            let finderAlias = item.file.isFinderAlias ? url : url.finderAliasForOpening
+            if let finderAlias {
+                guard let target = finderAlias.resolvingFinderAliasForOpening() else { return }
+                aliasTarget = target
+            } else {
+                aliasTarget = item.file.isAlias ? url.resolvingSymbolicAlias() : nil
+            }
+
+            if let target = aliasTarget {
+                if target.hasDirectoryPath {
+                    switchDirByDirection(direction: .zero, dest: target.absoluteString, stackDeep: 0)
+                } else if let appDelegate = NSApplication.shared.delegate as? AppDelegate {
+                    appDelegate.openInNewWindow(target)
                 }
                 return
             }
@@ -237,8 +234,7 @@ extension ViewController {
             if(url.hasDirectoryPath){
                 switchDirByDirection(direction: .zero, dest: item.file.path, stackDeep: 0)
             }
-            else if !globalVar.HandledImageAndRawExtensions.contains(url.pathExtension.lowercased()) &&
-                !(globalVar.useInternalPlayer && globalVar.HandledNativeSupportedVideoExtensions.contains(item.file.ext) && isNotFalseTsVideoFile(url)) {
+            else if !url.canOpenInLargeView {
                 NSWorkspace.shared.open(url)
             }else{
                 if largeImageView.isHidden {
