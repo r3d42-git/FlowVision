@@ -135,6 +135,8 @@ class PublicVar{
     var randomSeed = Int.random(in: 0...Int.max)
     var isLargeImageFitWindow = true
     var isRecursiveMode = false
+    var displayedFolderScope = FolderContentScope.currentFolder
+    var includesSubfolderItems: Bool { displayedFolderScope != .currentFolder }
     var isRecursiveContainFolder = false
     var isShowHiddenFile = false
     var isShowAllTypeFile = false
@@ -413,7 +415,7 @@ class ViewController: NSViewController, NSSplitViewDelegate, NSSearchFieldDelega
     var searchOverlay: SearchOverlayView?
     
     var dirURLCache: [URL] = []
-    var dirURLCacheParameters: Any = []
+    var dirURLCacheParameters: (URL, FolderContentScope, Bool, Bool, [URLResourceKey])?
 
     // 加载进度条
     // Loading progress bar
@@ -2207,7 +2209,7 @@ class ViewController: NSViewController, NSSplitViewDelegate, NSSearchFieldDelega
         
         // 递归模式不监听
         // Recursive mode doesn't listen
-        if publicVar.isRecursiveMode {
+        if publicVar.includesSubfolderItems {
             return
         }
         

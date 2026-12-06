@@ -125,6 +125,10 @@ class WindowController: NSWindowController, NSWindowDelegate {
     
     func windowDidBecomeKey(_ notification: Notification) {
         log("windowDidBecomeKey")
+        DispatchQueue.main.async { [weak self] in
+            guard self?.window?.isKeyWindow == true else { return }
+            (self?.contentViewController as? ViewController)?.refreshSubfolderPhotosIfNeeded()
+        }
     }
     
     func toggleWindowOnTop() {

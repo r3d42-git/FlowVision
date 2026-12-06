@@ -26,6 +26,9 @@ let COLOR_COLLECTIONVIEW_BG_DARK = "#2D2D2D"
 
 class GlobalVar{
     var myFavoritesArray = ["/"]
+    var subfolderPhotoPaths = Set(UserDefaults.standard.stringArray(forKey: "subfolderPhotoPaths") ?? []) {
+        didSet { UserDefaults.standard.set(subfolderPhotoPaths.sorted(), forKey: "subfolderPhotoPaths") }
+    }
     var windowNum = 0
     var toolbarIndex = 0
     var operationLogs: [String] = []

@@ -115,6 +115,45 @@ extension ViewController {
         publicVar.profile.saveToUserDefaults(withKey: "CustomStyle_v2_current")
     }
     
+    var subfolderPhotosFolderPath: String? {
+        fileDB.lock()
+        defer { fileDB.unlock() }
+        guard let url = URL(string: fileDB.curFolder),
+              fileDB.db[SortKeyDir(fileDB.curFolder)] != nil else { return nil }
+        return FolderContentScope.preferenceKey(for: url)
+    }
+
+    var showsSubfolderPhotos: Bool {
+        guard let path = subfolderPhotosFolderPath else { return false }
+        return globalVar.subfolderPhotoPaths.contains(path)
+    }
+
+    func folderContentScope(for url: URL) -> FolderContentScope {
+        if publicVar.isRecursiveMode { return .recursive }
+        guard let key = FolderContentScope.preferenceKey(for: url),
+              globalVar.subfolderPhotoPaths.contains(key) else { return .currentFolder }
+        return .subfolderPhotos
+    }
+
+    func toggleSubfolderPhotos() {
+        guard !publicVar.isInLargeView, let path = subfolderPhotosFolderPath else { return }
+        if globalVar.subfolderPhotoPaths.contains(path) {
+            globalVar.subfolderPhotoPaths.remove(path)
+        } else {
+            globalVar.subfolderPhotoPaths.insert(path)
+        }
+        publicVar.isRecursiveMode = false
+        refreshFolderContentsAndSearch()
+    }
+
+    // Another tab can change this folder's preference while this view is inactive.
+    func refreshSubfolderPhotosIfNeeded() {
+        guard !publicVar.isInLargeView, !publicVar.isInStageOneProgress,
+              subfolderPhotosFolderPath != nil, let url = URL(string: fileDB.curFolder),
+              folderContentScope(for: url) != publicVar.displayedFolderScope else { return }
+        refreshFolderContentsAndSearch()
+    }
+
     func toggleRecursiveMode(){
         publicVar.isRecursiveMode.toggle()
         var showText = NSLocalizedString("Exit Recursive Mode", comment: "退出递归模式")
@@ -122,6 +161,10 @@ extension ViewController {
             showText = NSLocalizedString("Enable Recursive Mode", comment: "开启递归模式")
         }
         coreAreaView.showInfo(showText, timeOut: 1.0, cannotBeCleard: true)
+        refreshFolderContentsAndSearch()
+    }
+
+    private func refreshFolderContentsAndSearch() {
         refreshCollectionView(needLoadThumbPriority: true)
         if publicVar.isInSearchState {
             closeSearchOverlay()

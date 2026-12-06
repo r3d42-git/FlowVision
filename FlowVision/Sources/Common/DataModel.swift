@@ -531,6 +531,18 @@ class FileModel {
     var finderTags: [String] = []
 }
 
+enum FolderContentScope {
+    case currentFolder, subfolderPhotos, recursive
+
+    static func preferenceKey(for url: URL) -> String? {
+        guard url.isFileURL,
+              let path = URLComponents(url: url.standardized, resolvingAgainstBaseURL: false)?.percentEncodedPath,
+              path != "/VirtualFinderTagsFolder", !path.hasPrefix("/VirtualFinderTagsFolder/") else { return nil }
+        // Keep distinct on-disk Unicode spellings distinct in UserDefaults, too.
+        return path == "/" ? path : SortKey.removeTrailingSlash(from: path)
+    }
+}
+
 class DirModel {
     init(path: String, ver: Int){
         self.path=path
@@ -551,7 +563,7 @@ class DirModel {
     var videoCount: Int = 0
     var isMemClearedToAvoidRemainingTask: Bool = false
     var keepScrollPos: Bool = false
-    var isRecursiveMode: Bool = false
+    var contentScope = FolderContentScope.currentFolder
     var isFiltered: Bool = false
     var lock: NSLock = NSLock()
     

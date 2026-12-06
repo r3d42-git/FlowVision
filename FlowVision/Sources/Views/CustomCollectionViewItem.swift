@@ -628,7 +628,7 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         
         // 添加相对路径
         // Add relative path
-        if viewController.publicVar.isRecursiveMode {
+        if viewController.publicVar.includesSubfolderItems {
             tooltipParts.append("\(relativePathLabel): \(relativePath)")
         }
 
@@ -1138,7 +1138,7 @@ class CustomCollectionViewItem: NSCollectionViewItem {
                     let actionItemOpenInNewTab = menu.addItem(withTitle: titleTmp, action: #selector(actOpenInNewTab), keyEquivalent: "")
                 }
 
-                let isRecursive = viewController.publicVar.isRecursiveMode
+                let isRecursive = viewController.publicVar.includesSubfolderItems
                 let canShowInOriginalFolder = selectedCount == 1 && (file.isAlias || isRecursive || isVirtualFinderTagsFolder)
                 if canShowInOriginalFolder, let url = URL(string: file.path) {
                     let parentURL = url.deletingLastPathComponent()
@@ -1356,7 +1356,7 @@ class CustomCollectionViewItem: NSCollectionViewItem {
         guard var url = URL(string: file.path) else { return }
         guard let viewController = getViewController(collectionView) else { return }
         
-        let isRecursive = viewController.publicVar.isRecursiveMode
+        let isRecursive = viewController.publicVar.includesSubfolderItems
         let isVirtualFinderTagsFolder = viewController.fileDB.curFolder.hasPrefix("file:///VirtualFinderTagsFolder")
 
         if !(isRecursive || isVirtualFinderTagsFolder) {

@@ -34,14 +34,16 @@ private final class FileInfoScanState {
 
 extension ViewController {
     
-    func scanFiles(at folderURL: URL, contents: inout [URL], properties: [URLResourceKey]) {
-        let options: FileManager.DirectoryEnumerationOptions = publicVar.isShowHiddenFile ? [] : [.skipsHiddenFiles]
+    func scanFiles(at folderURL: URL, scope: FolderContentScope, properties: [URLResourceKey]) -> (urls: [URL], completed: Bool) {
+        var options: FileManager.DirectoryEnumerationOptions = publicVar.isShowHiddenFile ? [] : [.skipsHiddenFiles]
+        if scope == .subfolderPhotos { options.insert(.skipsPackageDescendants) }
         let enumerator = FileManager.default.enumerator(at: folderURL, includingPropertiesForKeys: properties, options: options, errorHandler: { (url, error) -> Bool in
             log("Error enumerating \(url): \(error.localizedDescription)", level: .warn)
             return true
         })
         
         let isRecursiveContainFolder = publicVar.isRecursiveContainFolder
+        let photoExtensions = Set(globalVar.HandledImageAndRawExtensions)
         
         let lock = NSLock()
         var isCancelled = false
@@ -119,12 +121,18 @@ extension ViewController {
                 
                 let isFinderAlias = url.isFinderAlias
                 if isFinderAlias { enumerator?.skipDescendants() }
-                let isDirectory = !isFinderAlias && ((try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false)
-                if !isDirectory || isRecursiveContainFolder {
+                let values = try? url.resourceValues(forKeys: [.isDirectoryKey, .isSymbolicLinkKey])
+                let isDirectory = !isFinderAlias && values?.isDirectory == true
+                let isPhoto = !isDirectory && !isFinderAlias && photoExtensions.contains(url.pathExtension.lowercased())
+                // Keep the normal top-level listing and add only photos from deeper levels.
+                let includeItem = scope == .subfolderPhotos
+                    ? (enumerator?.level == 1 || (isPhoto && values?.isSymbolicLink != true))
+                    : (!isDirectory || isRecursiveContainFolder)
+                if includeItem {
                     lock.lock()
                     scannedURLs.append(url)
                     fileCount += 1
-                    if !isFinderAlias && globalVar.HandledImageAndRawExtensions.contains(url.pathExtension.lowercased()) {
+                    if isPhoto {
                         imageCount += 1
                     } else if !isFinderAlias && globalVar.HandledVideoExtensions.contains(url.pathExtension.lowercased()) && isNotFalseTsVideoFile(url) {
                         videoCount += 1
@@ -193,8 +201,8 @@ extension ViewController {
         }
         
         lock.lock()
-        contents.append(contentsOf: scannedURLs)
-        lock.unlock()
+        defer { lock.unlock() }
+        return (scannedURLs, !isCancelled)
     }
     
     func scanVirtualFiles(at folderURL: URL, contents: inout [URL], properties: [URLResourceKey],
@@ -281,29 +289,32 @@ extension ViewController {
         if VolumeManager.shared.isExternalVolume(folderURL) {
             properties = [.isHiddenKey, .isDirectoryKey, .fileSizeKey, .contentModificationDateKey, .creationDateKey, .addedToDirectoryDateKey, .tagNamesKey, .isAliasFileKey, .isSymbolicLinkKey]
         }
-        var isInSameDir = true
+        let scope = folderContentScope(for: folderURL)
+        let isVirtualFolder = folderURL.path.hasPrefix("/VirtualFinderTagsFolder")
+        let isInSameDir = scope == .currentFolder && !isVirtualFolder
         if !skip {
             do {
-                let curDirURLCacheParameters = (folderURL, publicVar.isRecursiveMode, publicVar.isShowHiddenFile, publicVar.isRecursiveContainFolder, properties)
-                if let dirURLCacheParameters = dirURLCacheParameters as? (URL, Bool, Bool, Bool, [URLResourceKey]) {
-                    if dirURLCacheParameters != curDirURLCacheParameters {
-                        dirURLCache.removeAll()
-                    }
-                }
-                dirURLCacheParameters = curDirURLCacheParameters
-                
-                isInSameDir = !publicVar.isRecursiveMode && !folderURL.path.hasPrefix("/VirtualFinderTagsFolder")
-                if dirURLCache.isEmpty {
-                    if folderURL.path.hasPrefix("/VirtualFinderTagsFolder") {
+                let curDirURLCacheParameters = (folderURL, scope, publicVar.isShowHiddenFile, publicVar.isRecursiveContainFolder, properties)
+                if let dirURLCacheParameters, dirURLCacheParameters == curDirURLCacheParameters, !dirURLCache.isEmpty {
+                    contents = dirURLCache
+                } else {
+                    dirURLCache.removeAll()
+                    var completed = true
+                    if isVirtualFolder {
                         let tagName = folderURL.lastPathComponent
-                        scanVirtualFiles(at: folderURL, contents: &dirURLCache, properties: properties, tagName: tagName)
-                    }else if publicVar.isRecursiveMode {
-                        scanFiles(at: folderURL, contents: &dirURLCache, properties: properties)
+                        scanVirtualFiles(at: folderURL, contents: &contents, properties: properties, tagName: tagName)
+                    }else if scope != .currentFolder {
+                        let scan = scanFiles(at: folderURL, scope: scope, properties: properties)
+                        contents = scan.urls
+                        completed = scan.completed
                     }else{
-                        dirURLCache = try FileManager.default.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: properties, options: [])
+                        contents = try FileManager.default.contentsOfDirectory(at: folderURL, includingPropertiesForKeys: properties, options: [])
+                    }
+                    if completed {
+                        dirURLCache = contents
+                        dirURLCacheParameters = curDirURLCacheParameters
                     }
                 }
-                contents = dirURLCache
             }catch{}
         }
 
@@ -344,7 +355,7 @@ extension ViewController {
             search_isCaseSensitive = search_filterIsCaseSensitive
             search_isUseFullPath = search_filterIsUseFullPath
             contents = contents.filter { url in
-                if let fileName = getFileNameForSearch(path: url.absoluteString) {
+                if let fileName = getFileNameForSearch(path: url.absoluteString, includesSubfolders: scope != .currentFolder) {
                     return isSearchMatch(fileName: fileName, searchText: searchText, forceUseRegex: false)
                 }
                 return true
@@ -460,11 +471,10 @@ extension ViewController {
             fileDB.db[SortKeyDir(folderURL.absoluteString)]!.videoCount=videoCount
         }
         fileDB.db[SortKeyDir(folderURL.absoluteString)]!.isMemClearedToAvoidRemainingTask=false
-        let lastIsRecursiveMode=fileDB.db[SortKeyDir(folderURL.absoluteString)]!.isRecursiveMode
-        if lastIsRecursiveMode != publicVar.isRecursiveMode {
-            fileDB.db[SortKeyDir(folderURL.absoluteString)]!.keepScrollPos=false
+        if !skip, let dir = fileDB.db[SortKeyDir(folderURL.absoluteString)], dir.contentScope != scope {
+            dir.keepScrollPos = false
+            dir.contentScope = scope
         }
-        fileDB.db[SortKeyDir(folderURL.absoluteString)]!.isRecursiveMode=publicVar.isRecursiveMode
         fileDB.unlock()
         
         // 往前则后序遍历
@@ -1185,6 +1195,7 @@ extension ViewController {
             }
         }
         let nextFolder = fileDB.db[curIndex].0.path
+        publicVar.displayedFolderScope = fileDB.db[curIndex].1.contentScope
         let fileCount = fileDB.db[curIndex].1.files.count
         // log(fileDB.db[curIndex].1.files.count)
         fileDB.unlock()

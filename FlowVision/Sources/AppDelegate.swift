@@ -45,6 +45,16 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     @IBOutlet weak var toggleRawUseEmbeddedThumbMenuItem: NSMenuItem!
     @IBOutlet weak var toggleRawUseEmbeddedThumbReadmeMenuItem: NSMenuItem!
     @IBOutlet weak var showFinderTagsAndRatingMenuItem: NSMenuItem!
+
+    private lazy var subfolderPhotosMenuItem: NSMenuItem = {
+        let item = NSMenuItem(
+            title: NSLocalizedString("Show Photos from Subfolders", comment: "显示子文件夹中的照片"),
+            action: #selector(toggleSubfolderPhotos(_:)),
+            keyEquivalent: ""
+        )
+        item.target = self
+        return item
+    }()
     
     var commonParentPath=""
     
@@ -254,6 +264,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
         historyMenu.removeAllItems()
         historyMenu.delegate = self
         viewMenu.delegate = self
+        viewMenu.insertItem(subfolderPhotosMenuItem, at: viewMenu.index(of: toggleIsShowVideoFileMenuItem) + 1)
 
         // 初始化标签系统
         // Initialize tagging system
@@ -505,7 +516,11 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     }
     
     func menuNeedsUpdate(_ menu: NSMenu) {
-        guard let mainViewController=getMainViewController() else{return}
+        let mainViewController = getMainViewController()
+        if menu == viewMenu {
+            subfolderPhotosMenuItem.isHidden = mainViewController?.publicVar.isInLargeView ?? true
+        }
+        guard let mainViewController else { return }
         if menu == favoritesMenu {
             favoritesMenu.removeAllItems()
             
@@ -730,7 +745,18 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
                 return true
             }
         }
-        guard let mainViewController=getMainViewController() else{
+        let mainViewController = getMainViewController()
+        if menuItem.action == #selector(toggleSubfolderPhotos(_:)) {
+            guard let mainViewController,
+                  !mainViewController.publicVar.isInLargeView,
+                  mainViewController.subfolderPhotosFolderPath != nil else {
+                menuItem.state = .off
+                return false
+            }
+            menuItem.state = mainViewController.showsSubfolderPhotos ? .on : .off
+            return true
+        }
+        guard let mainViewController else {
             // 如果没有窗口，则只有新建标签页为有效，其它皆为无效
             // If no window, only new tab is valid, all others are invalid
             if menuItem.action == #selector(fileNewTab(_:)) {
@@ -1153,6 +1179,12 @@ class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSMenuItemVa
     
     @IBAction func toggleIsShowAllTypeFile(_ sender: NSMenuItem){
         getMainViewController()?.toggleIsShowAllTypeFile()
+    }
+
+    @objc private func toggleSubfolderPhotos(_ sender: NSMenuItem) {
+        guard let mainViewController = getMainViewController(),
+              !mainViewController.publicVar.isInLargeView else { return }
+        mainViewController.toggleSubfolderPhotos()
     }
     
     @IBAction func switchToSystemTheme(_ sender: NSMenuItem){

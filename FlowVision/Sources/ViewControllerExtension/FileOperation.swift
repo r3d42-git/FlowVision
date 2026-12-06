@@ -452,7 +452,7 @@ extension ViewController {
                 publicVar.filesForLocateAfterChange = successfulDestURLs
                 publicVar.filesForLocateAfterChangeTime = .now()
                 var ifRefresh = true
-                if publicVar.isRecursiveMode || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
+                if publicVar.includesSubfolderItems || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
                     fileDB.lock()
                     ifRefresh = fileDB.db[SortKeyDir(fileDB.curFolder)]?.files.count ?? 0 <= RESET_VIEW_FILE_NUM_THRESHOLD
                     fileDB.unlock()
@@ -767,7 +767,7 @@ extension ViewController {
                     pasteboard.clearContents()
                 }
                 var ifRefresh = true
-                if publicVar.isRecursiveMode || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
+                if publicVar.includesSubfolderItems || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
                     fileDB.lock()
                     ifRefresh = fileDB.db[SortKeyDir(fileDB.curFolder)]?.files.count ?? 0 <= RESET_VIEW_FILE_NUM_THRESHOLD
                     fileDB.unlock()
@@ -1078,7 +1078,7 @@ extension ViewController {
                 // 手动刷新
                 // Manually refresh
                 var ifRefresh = true
-                if publicVar.isRecursiveMode || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
+                if publicVar.includesSubfolderItems || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
                     fileDB.lock()
                     ifRefresh = fileDB.db[SortKeyDir(fileDB.curFolder)]?.files.count ?? 0 <= RESET_VIEW_FILE_NUM_THRESHOLD
                     fileDB.unlock()
@@ -1682,7 +1682,7 @@ extension ViewController {
                 // 手动刷新
                 // Manually refresh
                 var ifRefresh = true
-                if publicVar.isRecursiveMode || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
+                if publicVar.includesSubfolderItems || curFolder.hasPrefix("file:///VirtualFinderTagsFolder") {
                     fileDB.lock()
                     ifRefresh = fileDB.db[SortKeyDir(fileDB.curFolder)]?.files.count ?? 0 <= RESET_VIEW_FILE_NUM_THRESHOLD
                     fileDB.unlock()

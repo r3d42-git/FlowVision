@@ -189,6 +189,7 @@ extension ViewController {
 
         largeImageView.updateTextItems([])
         setWindowTitle()
+        DispatchQueue.main.async { [weak self] in self?.refreshSubfolderPhotosIfNeeded() }
     }
     
     @objc func openLargeImageFromPos(_ gestureRecognizer: NSGestureRecognizer) {
